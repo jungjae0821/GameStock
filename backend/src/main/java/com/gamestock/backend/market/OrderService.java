@@ -91,7 +91,10 @@ public class OrderService {
     private void finishBot(BotRequest request,BotActivityEngine.Activity[] activity,Throwable error,long started){
         metrics.timing("bot.batch.elapsed",System.nanoTime()-started);
         metrics.add(error==null?"bot.batches.completed":"bot.batches.failed",1);
-        if(error==null)lastBotSuccessNanos=System.nanoTime();
+        if(error==null){
+            // 0은 아직 성공한 적 없음을 뜻한다. nanoTime이 정확히 0이면 1로 기록해 구분한다.
+            long finished=System.nanoTime();lastBotSuccessNanos=finished==0?1:finished;
+        }
         synchronized(botRequests){
             botRequests.remove(request.shard(),request);activeBotShard=null;
             metrics.gauge("bot.pendingGroups",botRequests.size());
