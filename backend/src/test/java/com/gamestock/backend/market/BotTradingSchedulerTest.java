@@ -41,4 +41,37 @@ class BotTradingSchedulerTest {
             verify(market,times(1)).participantBatch(anyInt());
         } finally {scheduler.stop();}
     }
+
+    @Test void botTasksAreScheduledOnceTheDatabaseAnswersAfterAFailedStart() {
+        var market=mock(MarketService.class);var timers=mock(TaskScheduler.class);
+        when(market.matchingEnabled()).thenReturn(true);
+        when(market.botStockCodes()).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("db restarting")).thenReturn(List.of("A"));
+        when(market.batchBotsEnabled()).thenReturn(true);when(market.inlineLiquidity()).thenReturn(true);
+        when(market.batchShardCount()).thenReturn(4);when(market.participantBotUsernames()).thenReturn(List.of());
+        doAnswer(call->mock(ScheduledFuture.class)).when(timers).schedule(any(Runnable.class),any(Trigger.class));
+        var scheduler=new BotTradingScheduler(market,timers);
+        try {
+            scheduler.start();
+            verify(timers,never()).schedule(any(Runnable.class),any(Trigger.class));
+            assertEquals(false,scheduler.runtimeStatus().get("started"));
+            scheduler.retryStart();
+            verify(timers,times(4)).schedule(any(Runnable.class),any(Trigger.class));
+            scheduler.retryStart();
+            verify(timers,times(4)).schedule(any(Runnable.class),any(Trigger.class));
+        } finally {scheduler.stop();}
+    }
+
+    @Test void retryDoesNothingBeforeTheApplicationIsReadyOrWhenNoTasksAreConfigured() {
+        var market=mock(MarketService.class);var timers=mock(TaskScheduler.class);
+        when(market.matchingEnabled()).thenReturn(true);
+        when(market.botStockCodes()).thenReturn(List.of());
+        when(market.batchBotsEnabled()).thenReturn(false);when(market.participantBotUsernames()).thenReturn(List.of());
+        var scheduler=new BotTradingScheduler(market,timers);
+        scheduler.retryStart();
+        verify(market,never()).botStockCodes();
+        scheduler.start();
+        scheduler.retryStart();scheduler.retryStart();
+        verify(market,times(1)).botStockCodes();
+        scheduler.stop();
+    }
 }

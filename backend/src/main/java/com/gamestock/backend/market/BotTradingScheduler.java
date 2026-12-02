@@ -24,6 +24,10 @@ public class BotTradingScheduler {
     private final TaskScheduler scheduler;
     private OrderService orders;
     private final List<ScheduledFuture<?>> tasks = new ArrayList<>();
+    /** ApplicationReadyEvent를 받았는가. 그 전에는 재시도가 시작을 앞지르지 않는다. */
+    private boolean ready;
+    /** 시작 절차가 끝까지 갔는가. 봇 작업이 0개인 설정도 다시 시도하지 않도록 따로 센다. */
+    private boolean scheduled;
 
     public BotTradingScheduler(MarketService market, TaskScheduler scheduler) {
         this.market = market;
@@ -37,10 +41,18 @@ public class BotTradingScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public synchronized void start() {
-        if (!tasks.isEmpty() || !market.matchingEnabled()) return;
+        ready = true;
+        if (scheduled || !tasks.isEmpty() || !market.matchingEnabled()) return;
+        List<String> codes;
+        try { codes = market.botStockCodes(); }
+        catch (RuntimeException error) {
+            // 종목 목록을 못 읽었다고 봇 작업을 아예 등록하지 않으면 프로세스를 재시작할 때까지 시장이 멈춘다.
+            log.error("Could not load stock codes; bot tasks will be scheduled once the database answers", error);
+            return;
+        }
         try { if(market.ownerAvailable()) market.maintainScheduledMarket(); }
         catch (RuntimeException error) { log.error("Initial market maintenance failed; bot tasks will still be scheduled",error); }
-        for (String code : market.botStockCodes()) {
+        for (String code : codes) {
             try {
                 if(market.ownerAvailable()&&market.batchBotsEnabled()&&market.activeSimulation())market.liquidityBotAction(code,"BOTH");
             } catch (RuntimeException error) { log.warn("Initial liquidity refresh failed for {}",code,error); }
@@ -71,7 +83,16 @@ public class BotTradingScheduler {
         } else for (String username : market.participantBotUsernames()) {
             schedule(username, () -> market.participantBotAction(username));
         }
+        scheduled = true;
         log.info("Started {} bot tasks for {} participants and {} matching groups",tasks.size(),market.participantBotUsernames().size(),market.batchShardCount());
+    }
+
+    /** 시작 때 DB가 응답하지 않아 봇 작업을 등록하지 못했으면 다시 시도한다. */
+    @Scheduled(fixedDelay=10000, initialDelay=10000)
+    public void retryStart() {
+        synchronized (this) { if (!ready || scheduled) return; }
+        try { start(); }
+        catch (RuntimeException error) { log.warn("Retrying bot task startup failed", error); }
     }
 
     @Scheduled(fixedDelay=500)
@@ -100,6 +121,7 @@ public class BotTradingScheduler {
     public synchronized void stop() {
         for (ScheduledFuture<?> task : tasks) task.cancel(false);
         tasks.clear();
+        ready = false;
     }
 
     public synchronized Map<String,Object> runtimeStatus() {

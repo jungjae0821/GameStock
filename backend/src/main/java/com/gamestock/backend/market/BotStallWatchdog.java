@@ -4,10 +4,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
@@ -79,10 +82,33 @@ public class BotStallWatchdog {
         return Map.of("stalled", stalled, "lastBatchAgeMs", lastAgeMillis);
     }
 
-    @Scheduled(fixedDelay = 5000, initialDelay = 5000)
+    /**
+     * 공용 스케줄러 풀(spring.task.scheduling.pool.size)이 아닌 전용 스레드에서 돈다. 봇 배치 작업도 그 풀에서 돌기 때문에,
+     * 풀의 스레드가 전부 DB 대기나 주문 결과 대기에 묶이면 봇과 감시기가 함께 멈춰 아무것도 알리지 못한다.
+     */
+    private ScheduledExecutorService timer;
+
+    @PostConstruct
+    public synchronized void start() {
+        if (timer != null) return;
+        timer = Executors.newSingleThreadScheduledExecutor(task -> {
+            Thread thread = new Thread(task, "bot-stall-watchdog");
+            thread.setDaemon(true);
+            return thread;
+        });
+        timer.scheduleWithFixedDelay(this::scheduledCheck, 5, 5, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    public synchronized void stop() {
+        if (timer != null) timer.shutdownNow();
+        timer = null;
+    }
+
     public void scheduledCheck() {
+        // scheduleWithFixedDelay는 예외 하나로 이후 실행을 모두 멈춘다. 무엇이 와도 삼킨다.
         try { check(); }
-        catch (RuntimeException error) { log.warn("Bot stall check failed", error); }
+        catch (Throwable error) { log.warn("Bot stall check failed", error); }
     }
 
     synchronized void check() {

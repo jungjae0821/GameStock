@@ -143,12 +143,15 @@ public class MarketService {
         if(simulationInitialized&&adaptiveActivity&&activityPolicy.visitorMustWait(clock.millis(),true))maintainScheduledMarket();
     }
     /** Maintenance and participants share the same wall clock with or without viewers. */
+    static final int MAINTENANCE_TIMEOUT_SECONDS=15;
     public void maintainScheduledMarket() {
         if(!simulationInitialized||!matchingEnabled()||!ownerAvailable())return;
         activityPolicy.maintain(clock.millis(),activeSimulation(),idleRefreshMillis,idleRefreshBatches,()->{
             var tx=new org.springframework.transaction.support.TransactionTemplate(
                     new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
             tx.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+            // 정비는 활동 정책의 잠금을 쥔 채 돈다. 봇 작업 판단과 방문자도 그 잠금을 기다리므로 끝없이 붙잡지 않게 한다.
+            tx.setTimeout(MAINTENANCE_TIMEOUT_SECONDS);
             tx.executeWithoutResult(status->maintainMarket());
         });
     }
