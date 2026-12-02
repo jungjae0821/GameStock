@@ -31,7 +31,8 @@ class BotStallWatchdogTest {
     }
 
     private void advance(long millis) { clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(millis)); }
-    private void batchCompleted() { when(orders.lastBotSuccessNanos()).thenReturn(clock.get()); }
+    /** OrderService records a finish at nanoTime 0 as 1, so 0 always means "never". */
+    private void batchCompleted() { long now = clock.get(); when(orders.lastBotSuccessNanos()).thenReturn(now == 0 ? 1 : now); }
 
     @Test void completingBatchesNeverCountAsAStall() {
         for (int i = 0; i < 100; i++) {
