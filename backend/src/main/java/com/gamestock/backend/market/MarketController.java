@@ -48,12 +48,18 @@ public class MarketController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void configureLedger(LedgerInvariantService ledger) { this.ledger = ledger; }
 
+    private BotStallWatchdog botWatchdog;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void configureBotWatchdog(BotStallWatchdog botWatchdog) { this.botWatchdog = botWatchdog; }
+
     @GetMapping("/health") public Map<String, Object> health() {
         // ledgerHealthy: 마지막 장부 점검에 위반이 없었는가. 외부 감시가 false를 받으면 알린다. 건수는 로그에만 남긴다.
         return Map.of("status","ok","matchingEnabled",market.matchingEnabled(),
                 "batchBotsEnabled",market.batchBotsEnabled(),"inlineLiquidity",market.inlineLiquidity(),
                 "batchShards",market.batchShardCount(),"botScheduler",scheduler.runtimeStatus(),
-                "ledgerHealthy",ledger == null || ledger.healthy());
+                "ledgerHealthy",ledger == null || ledger.healthy(),
+                "botWatchdog",botWatchdog == null ? Map.of() : botWatchdog.status());
     }
     @GetMapping("/stocks") public java.util.List<Stock> stocks() { return publicCache.stocks(); }
     @GetMapping("/market-events") public java.util.List<MarketEvent> events() { return publicCache.marketEvents(); }

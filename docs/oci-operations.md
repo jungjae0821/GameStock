@@ -39,6 +39,23 @@ curl -fsS https://gamestock-api.161-33-33-45.sslip.io/api/health/ready
 sudo journalctl -u gamestock --since '10 minutes ago' --no-pager | grep 'Matching ownership'
 ```
 
+### 봇 배치 정지 감시
+
+2026-12-02 한국 시간 23:02~23:26 Oracle MySQL 26.10.0 자동 업그레이드 때 같은 시간대에 DB가 재시작됐다. 매칭 소유권과 시장 정비는 위 복구로 돌아왔지만 봇 배치만 프로세스 안에서 멈춘 채 남아 약 2시간 동안 체결이 없었다. `/api/health`와 `/api/health/ready`는 계속 정상이었고, 코드와 DB를 그대로 둔 채 프로세스를 다시 띄우자 바로 풀렸다.
+
+`BotStallWatchdog`가 5초마다 봇 배치 완료 시각을 확인한다. 관리자가 봇을 멈춰도 배치는 빈 결과로 계속 완료되므로, DB·매칭 소유권·저장 공간이 정상인데 완료가 끊기면 파이프라인이 막힌 것으로 본다. DB가 내려가 있던 시간은 세지 않는다.
+
+- `market.bot-watchdog.stall-ms`(기본 60초): 넘으면 `/api/health/ready`가 503 `recovering`을 반환해 외부 감시가 알린다. 영속화·매칭·스케줄러 스레드의 스택을 `Bot batches have not completed` 로그로 한 번 남긴다. 원인 분석은 이 로그로 한다.
+- `market.bot-watchdog.restart-ms`(기본 180초): 넘으면 `Bot batches are still stalled` 로그를 남기고 종료 코드 1로 끝난다. `gamestock.service`의 `Restart=always`가 10초 뒤 다시 띄운다. 종료 훅이 막히면 60초 뒤 강제 종료한다.
+- 이 프로세스에서 봇 배치가 한 번도 완료되지 않았다면 재시작하지 않는다. 처음부터 안 되는 문제는 재시작을 반복해도 풀리지 않으므로 준비 상태와 로그로만 알린다.
+- 재시작을 끄려면 `GAMESTOCK_BOT_STALL_RESTART=false`를 설정한다. `/api/health`의 `botWatchdog`에 `stalled`와 마지막 배치 이후 경과 시간(`lastBatchAgeMs`)이 나온다.
+
+```sh
+sudo journalctl -u gamestock --since '1 hour ago' --no-pager | grep -A60 'Bot batches have not completed'
+```
+
+Run Command로 서버 명령을 실행하려면 동적 그룹 `GameStockRunCommandDynamic`의 매칭 규칙이 실제 인스턴스 OCID와 같아야 한다. 2026-12-02까지 OCID에서 한 글자가 빠져 명령이 `Accepted`에서 멈췄다.
+
 ## Discord 장애 알림
 
 서버·DB 장애를 Discord로 받으려면 [별도 서버 장애 감시 설치](discord-monitoring.md)를 따른다. 운영 OCI 밖에서 30초마다 웹·API·DB 준비 상태·두 WebSocket 경로를 확인하고 장애·복구 알림을 보낸다. 운영 서버 안에서만 실행하면 VM 자체의 중단을 알릴 수 없다.

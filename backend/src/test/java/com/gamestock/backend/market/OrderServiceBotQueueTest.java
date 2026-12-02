@@ -56,6 +56,18 @@ class OrderServiceBotQueueTest {
         }
     }
 
+    @Test void onlyCompletedWritesCountAsBotProgress() {
+        try(var f=new Fixture()) {
+            assertEquals(0,f.service.lastBotSuccessNanos());
+            f.service.submitBotBatch(0);
+            f.writes.get(0).completeExceptionally(new IllegalStateException("db"));
+            assertEquals(0,f.service.lastBotSuccessNanos());
+            f.service.submitBotBatch(1);
+            f.writes.get(1).complete(EMPTY);
+            assertNotEquals(0,f.service.lastBotSuccessNanos());
+        }
+    }
+
     @Test void failedWriteReleasesTheNextGroupAndItsCallerSeesTheError() {
         try(var f=new Fixture()) {
             var first=f.service.submitBotBatch(0);var second=f.service.submitBotBatch(1);

@@ -22,6 +22,16 @@ class MarketReadinessTest {
         when(scheduler.runtimeStatus()).thenReturn(Map.of("started",true));
         assertEquals(200,controller.readiness().getStatusCode().value());
     }
+    @Test void aStalledBotPipelineIsReportedAsRecovering(){
+        when(ownership.enabled()).thenReturn(true);
+        when(scheduler.runtimeStatus()).thenReturn(Map.of("started",true));
+        var watchdog=mock(BotStallWatchdog.class);
+        controller.configureWatchdog(watchdog);
+        assertEquals(200,controller.readiness().getStatusCode().value());
+        when(watchdog.stalled()).thenReturn(true);
+        assertEquals(503,controller.readiness().getStatusCode().value());
+        assertEquals(Map.of("status","recovering"),controller.readiness().getBody());
+    }
     @Test void aReadOnlyReplicaDoesNotNeedMatchingTasks(){
         assertEquals(200,controller.readiness().getStatusCode().value());
         verify(jdbc).queryForObject("SELECT 1",Integer.class);

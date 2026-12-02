@@ -44,6 +44,13 @@ market:
     interval-ms: ${GAMESTOCK_WS_INTERVAL_MS:100}
   persistence:
     max-attempts: ${GAMESTOCK_DB_BATCH_ATTEMPTS:4}
+  # DB가 재시작된 뒤 봇 배치만 프로세스 안에서 멈춘 채 남은 장애(2026-11-04, 2026-12-02) 대비.
+  # stall-ms 동안 배치 완료가 없으면 /api/health/ready를 503으로 바꾸고 스레드 상태를 남긴다.
+  # restart-ms가 지나면 프로세스를 끝내 systemd가 다시 띄운다. 한 번이라도 완료된 뒤에만 재시작한다.
+  bot-watchdog:
+    stall-ms: ${GAMESTOCK_BOT_STALL_MS:60000}
+    restart-ms: ${GAMESTOCK_BOT_STALL_RESTART_MS:180000}
+    restart-enabled: ${GAMESTOCK_BOT_STALL_RESTART:true}
   batch:
     enabled: ${GAMESTOCK_BATCH_BOTS_ENABLED:true}
     participants: ${GAMESTOCK_BOT_PARTICIPANTS:6020}

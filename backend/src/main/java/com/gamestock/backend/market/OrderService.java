@@ -27,6 +27,8 @@ public class OrderService {
     private final Map<Integer,BotRequest> botRequests=new LinkedHashMap<>();
     private Integer activeBotShard;
     private final AtomicBoolean running=new AtomicBoolean(true);
+    /** System.nanoTime() of the last bot write that finished without error; 0 until the first one. */
+    private volatile long lastBotSuccessNanos;
     private final ExecutorService admission=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"human-order-batches");t.setDaemon(true);return t;});
     public OrderService(MarketService market,PersistenceWorker persistence,MarketMetrics metrics,ApplicationEventPublisher events){
         this.market=market;this.persistence=persistence;this.metrics=metrics;this.events=events;
@@ -89,6 +91,7 @@ public class OrderService {
     private void finishBot(BotRequest request,BotActivityEngine.Activity[] activity,Throwable error,long started){
         metrics.timing("bot.batch.elapsed",System.nanoTime()-started);
         metrics.add(error==null?"bot.batches.completed":"bot.batches.failed",1);
+        if(error==null)lastBotSuccessNanos=System.nanoTime();
         synchronized(botRequests){
             botRequests.remove(request.shard(),request);activeBotShard=null;
             metrics.gauge("bot.pendingGroups",botRequests.size());
@@ -150,5 +153,7 @@ public class OrderService {
         if(!"BUY".equalsIgnoreCase(request.side())&&!"SELL".equalsIgnoreCase(request.side()))throw new IllegalArgumentException("주문 구분은 BUY 또는 SELL이어야 합니다.");
         if(request.orderType()!=null&&!request.orderType().isBlank()&&!"MARKET".equalsIgnoreCase(request.orderType())&&!"LIMIT".equalsIgnoreCase(request.orderType()))throw new IllegalArgumentException("주문 유형은 MARKET 또는 LIMIT이어야 합니다.");
     }
+    /** BotStallWatchdog reads this to tell a stuck bot pipeline from a quiet one. */
+    long lastBotSuccessNanos(){return lastBotSuccessNanos;}
     @PreDestroy public void close(){running.set(false);rejectQueuedBots();MatchingEngine.executorShutdown(admission);}
 }
