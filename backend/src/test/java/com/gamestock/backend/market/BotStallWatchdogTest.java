@@ -126,4 +126,16 @@ class BotStallWatchdogTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new BotStallWatchdog(market, orders, persistence, jdbc, 60_000, 30_000, true, clock::get, () -> { }));
     }
+
+    @Test void anUnexpectedErrorDoesNotStopTheScheduledCheck() {
+        when(market.matchingEnabled()).thenThrow(new AssertionError("unexpected"));
+        assertDoesNotThrow(watchdog::scheduledCheck);
+    }
+
+    @Test void runsOnItsOwnThreadInsteadOfTheSharedSchedulerPool() throws Exception {
+        watchdog.start();
+        try {
+            assertTrue(Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("bot-stall-watchdog") && t.isDaemon()));
+        } finally { watchdog.stop(); }
+    }
 }

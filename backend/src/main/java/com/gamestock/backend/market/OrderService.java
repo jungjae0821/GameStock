@@ -29,6 +29,23 @@ public class OrderService {
     private final AtomicBoolean running=new AtomicBoolean(true);
     /** System.nanoTime() of the last bot write that finished without error; 0 until the first one. */
     private volatile long lastBotSuccessNanos;
+    /** 영속화 작업 하나를 기다리는 최대 시간. 재시도 4회(트랜잭션 15초씩)보다 길게 잡는다. */
+    static final long PERSISTENCE_WAIT_MS=90_000;
+    /** 주문 결과를 기다리는 쪽(손절 감시·마진콜 같은 스케줄러 스레드)이 영원히 막히지 않도록 하는 마지막 시한. */
+    static final long ORDER_DEADLINE_MS=120_000;
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(OrderService.class);
+    private static final ScheduledThreadPoolExecutor DEADLINES=deadlineTimer();
+    private static ScheduledThreadPoolExecutor deadlineTimer(){
+        var timer=new ScheduledThreadPoolExecutor(1,r->{Thread t=new Thread(r,"order-deadlines");t.setDaemon(true);return t;});
+        timer.setRemoveOnCancelPolicy(true);return timer;
+    }
+    /** 시한 안에 끝나지 않은 결과를 '처리 중, 내역 확인' 오류로 끝낸다. 늦게 끝난 실제 결과는 무시된다. */
+    static <T> CompletableFuture<T> withDeadline(CompletableFuture<T> future,long millis){
+        if(future.isDone())return future;
+        var timer=DEADLINES.schedule(()->{future.completeExceptionally(PersistenceWorker.unavailable());},millis,TimeUnit.MILLISECONDS);
+        future.whenComplete((value,error)->timer.cancel(false));
+        return future;
+    }
     private final ExecutorService admission=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"human-order-batches");t.setDaemon(true);return t;});
     public OrderService(MarketService market,PersistenceWorker persistence,MarketMetrics metrics,ApplicationEventPublisher events){
         this.market=market;this.persistence=persistence;this.metrics=metrics;this.events=events;
@@ -40,7 +57,7 @@ public class OrderService {
         catch(RuntimeException error){reject(userId,result,error);return result;}
         metrics.add("human.orders",1);
         if(!running.get()||!humans.offer(new Pending(new OrderBatch.Command(userId,request),result)))reject(userId,result,PersistenceWorker.unavailable());
-        metrics.gauge("human.pending",humans.size());return result;
+        metrics.gauge("human.pending",humans.size());return withDeadline(result,ORDER_DEADLINE_MS);
     }
     public CompletableFuture<Void> cancel(long userId,long orderId){
         var result=new CompletableFuture<Void>();
@@ -48,12 +65,12 @@ public class OrderService {
         catch(RuntimeException error){reject(userId,result,error);return result;}
         if(!running.get()||!humans.offer(new Pending(new OrderBatch.Command(userId,null),null,orderId,result)))
             reject(userId,result,PersistenceWorker.unavailable());
-        return result;
+        return withDeadline(result,ORDER_DEADLINE_MS);
     }
     public CompletableFuture<Integer> cancelAll(long userId) {
         try {
             market.requireMatchingOwner();
-            return persistence.submit(UUID.randomUUID().toString(), Integer.class, 1, () -> market.cancelAllOrders(userId));
+            return withDeadline(persistence.submit(UUID.randomUUID().toString(), Integer.class, 1, () -> market.cancelAllOrders(userId)), ORDER_DEADLINE_MS);
         } catch (RuntimeException error) {
             return CompletableFuture.failedFuture(error);
         }
@@ -89,20 +106,29 @@ public class OrderService {
         }
     }
     private void finishBot(BotRequest request,BotActivityEngine.Activity[] activity,Throwable error,long started){
-        metrics.timing("bot.batch.elapsed",System.nanoTime()-started);
-        metrics.add(error==null?"bot.batches.completed":"bot.batches.failed",1);
-        if(error==null){
-            // 0은 아직 성공한 적 없음을 뜻한다. nanoTime이 정확히 0이면 1로 기록해 구분한다.
-            long finished=System.nanoTime();lastBotSuccessNanos=finished==0?1:finished;
-        }
-        synchronized(botRequests){
-            botRequests.remove(request.shard(),request);activeBotShard=null;
-            metrics.gauge("bot.pendingGroups",botRequests.size());
+        // whenComplete 안에서 던진 예외는 아무도 보지 않는다. 무엇이 실패해도 대기열 자리를 비우고 결과를 끝내야
+        // 다음 배치가 나간다. 그러지 않으면 activeBotShard가 남아 봇 배치가 영원히 멈춘다.
+        try{
+            metrics.timing("bot.batch.elapsed",System.nanoTime()-started);
+            metrics.add(error==null?"bot.batches.completed":"bot.batches.failed",1);
+        }catch(RuntimeException metricsError){log.warn("Bot batch metrics failed",metricsError);}
+        finally{
+            if(error==null){
+                // 0은 아직 성공한 적 없음을 뜻한다. nanoTime이 정확히 0이면 1로 기록해 구분한다.
+                long finished=System.nanoTime();lastBotSuccessNanos=finished==0?1:finished;
+            }
+            synchronized(botRequests){
+                botRequests.remove(request.shard(),request);activeBotShard=null;
+                metrics.gauge("bot.pendingGroups",botRequests.size());
+            }
         }
         // Dispatch before completing client callbacks, outside the lock. No callback can hold the queue hostage.
-        dispatchNextBot();
-        if(error==null)request.result().complete(activity==null?List.of():List.of(activity));
-        else request.result().completeExceptionally(error);
+        try{dispatchNextBot();}
+        catch(RuntimeException dispatchError){log.error("Could not dispatch the next bot batch",dispatchError);}
+        finally{
+            if(error==null)request.result().complete(activity==null?List.of():List.of(activity));
+            else request.result().completeExceptionally(error);
+        }
     }
     private void rejectQueuedBots(){
         List<BotRequest> rejected=new ArrayList<>();
@@ -123,7 +149,7 @@ public class OrderService {
             Pending first=carry==null?humans.poll(100,TimeUnit.MILLISECONDS):carry;carry=null;if(first==null)continue;
             if(first.cancelId!=null){
                 try{
-                    persistence.submit(UUID.randomUUID().toString(),Boolean.class,1,()->{market.requireMatchingOwner();market.cancelOrder(first.cancelId,first.command.userId());return true;}).join();
+                    awaitPersistence(persistence.submit(UUID.randomUUID().toString(),Boolean.class,1,()->{market.requireMatchingOwner();market.cancelOrder(first.cancelId,first.command.userId());return true;}));
                     first.cancelled.complete(null);
                 }catch(RuntimeException error){reject(first.command.userId(),first.cancelled,error instanceof CompletionException?error.getCause():error);}
                 continue;
@@ -132,8 +158,9 @@ public class OrderService {
             long end=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(2);
             while(batch.size()<200){long remaining=end-System.nanoTime();if(remaining<=0)break;Pending next=humans.poll(remaining,TimeUnit.NANOSECONDS);if(next==null)break;if(next.cancelId!=null){carry=next;break;}batch.add(next);}
             try{
-                var outcomes=persistence.submit(UUID.randomUUID().toString(),OrderBatch.Outcome[].class,batch.size(),()->
-                    market.submitOrders(batch.stream().map(Pending::command).toList()).toArray(OrderBatch.Outcome[]::new)).join();
+                var outcomes=awaitPersistence(persistence.submit(UUID.randomUUID().toString(),OrderBatch.Outcome[].class,batch.size(),()->
+                    market.submitOrders(batch.stream().map(Pending::command).toList()).toArray(OrderBatch.Outcome[]::new)));
+                if(outcomes==null||outcomes.length!=batch.size())throw new IllegalStateException("Order batch returned "+(outcomes==null?"no":outcomes.length)+" outcomes for "+batch.size()+" orders");
                 for(int i=0;i<batch.size();i++){
                     Pending item=batch.get(i);var outcome=outcomes[i];
                     if(outcome.error()!=null)reject(item.command.userId(),item.result,new IllegalArgumentException(outcome.error()));
@@ -142,13 +169,22 @@ public class OrderService {
             }catch(RuntimeException error){Throwable cause=error instanceof CompletionException?error.getCause():error;for(Pending item:batch)reject(item.command.userId(),item.result,cause);}
             metrics.gauge("human.pending",humans.size());
         }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
+        // 이 스레드가 죽으면 사람 주문이 대기열에 쌓이기만 하고 아무도 처리하지 않는다. 한 건의 실패로 끝내지 않는다.
+        catch(RuntimeException unexpected){log.error("Human order admission failed; continuing with the next order",unexpected);}
         if(carry!=null)carry.future().completeExceptionally(PersistenceWorker.unavailable());
         Pending pending;while((pending=humans.poll())!=null)pending.future().completeExceptionally(PersistenceWorker.unavailable());
+    }
+    /** 영속화 결과를 시한까지만 기다린다. 작업자 하나가 멈춰도 사람 주문 대기열 전체가 멈추지 않는다. */
+    private static <T> T awaitPersistence(CompletableFuture<T> future){
+        return future.orTimeout(PERSISTENCE_WAIT_MS,TimeUnit.MILLISECONDS).join();
     }
     private void reject(long user,CompletableFuture<?> result,Throwable error){
         metrics.add("human.rejected",1);
         result.completeExceptionally(error instanceof IllegalArgumentException||error instanceof org.springframework.web.server.ResponseStatusException?error:PersistenceWorker.unavailable());
-        events.publishEvent(new UserMarketEvent(user,"ORDER_REJECTED",Map.of("message",error instanceof IllegalArgumentException?error.getMessage():"주문 내역을 확인해 주세요.")));
+        // 알림 리스너가 실패해도 주문 처리 스레드까지 끌고 가지 않는다. 메시지 없는 IllegalArgumentException은 Map.of가 거부한다.
+        String message=error instanceof IllegalArgumentException&&error.getMessage()!=null?error.getMessage():"주문 내역을 확인해 주세요.";
+        try{events.publishEvent(new UserMarketEvent(user,"ORDER_REJECTED",Map.of("message",message)));}
+        catch(RuntimeException notifyError){log.warn("Could not publish order rejection for user {}",user,notifyError);}
     }
     static void validate(OrderRequest request){
         if(request==null||request.stockCode()==null||request.stockCode().isBlank()||request.stockCode().length()>32||request.quantity()<1||request.quantity()>1000)
