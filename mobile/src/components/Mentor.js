@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { featureLock, useCareer, useEngagement } from '../engagement';
 import { won } from '../format';
-import { DESK_SPEECH, OJT_HINT, PRIORITY, fill, introSpeech, onScene, queueScene, readMentor, sceneForEvent, writeMentor } from '../mentor';
+import { DESK_SPEECH, OJT_HINT, PRIORITY, TRIAL_GATE_SPEECH, fill, introSpeech, onScene, queueScene, readMentor, sceneForEvent, writeMentor } from '../mentor';
 import { RADIUS, RADIUS_XS, SPACE, Txt, useTheme } from '../theme';
 
 // 사수를 자처한 슈엔 사장. 웹 src/next/mentor/*를 앱으로 옮겼다.
@@ -72,8 +72,8 @@ function Nameplate({ tag, scold, small }) {
  * 커리어 기록을 보고 첫 출근 안내, 승진 발령장, 강등·재교육·손실한도 호출을 한 번씩 띄운다.
  * blocked인 동안(로그인·공지 창이 떠 있을 때)은 줄에 세워 두었다가 닫힌 뒤에 띄운다. iOS는 창을 겹쳐 열지 못한다.
  */
-export function MentorHost({ blocked, onGo }) {
-  const { user, profile } = useAuth();
+export function MentorHost({ blocked, onGo, onSignUp }) {
+  const { user, guest, profile, signOut } = useAuth();
   const career = useCareer();
   const [queue, setQueue] = useState([]);
   const chain = useRef(Promise.resolve());
@@ -118,15 +118,30 @@ export function MentorHost({ blocked, onGo }) {
     setQueue(current => current.slice(1));
     if (to) onGo(to);
   };
-  if (!scene || blocked) return null;
-  return <MentorDialog key={scene.id} scene={scene} onClose={close} />;
+  if (blocked) return null;
+  if (scene) return <MentorDialog key={scene.id} scene={scene} onClose={close} />;
+  // 체험은 수습까지. 사원 발령을 받으면 가입할 때까지 이 창이 화면을 막는다(서버도 주문을 막는다).
+  // 발령장 같은 다른 장면이 먼저 끝나야 띄우고, 가입 시트가 열려 있는 동안(blocked)에는 비켜 준다. 웹 MentorHost와 같다.
+  const trialEnded = guest && career && !career.exempt && career.grade !== 'TRAINEE';
+  if (!trialEnded) return null;
+  const endTrial = () => Alert.alert('체험을 끝낼까요?', '체험을 끝내면 지금까지 체험한 자산과 기록으로 돌아올 수 없어요.', [
+    { text: '취소', style: 'cancel' },
+    { text: '체험 끝내기', style: 'destructive', onPress: () => void signOut().catch(() => Alert.alert('체험을 끝내지 못했어요. 다시 시도해 주세요.')) },
+  ]);
+  const gate = {
+    tone: 'praise',
+    title: TRIAL_GATE_SPEECH.title,
+    pages: TRIAL_GATE_SPEECH.pages.map(text => fill(text, { nick })),
+    primary: { label: '가입하고 이어가기', to: 'signup' },
+  };
+  return <MentorDialog key="trial-gate" scene={gate} locked dismissLabel="체험 끝내기" onClose={to => (to ? onSignUp?.() : endTrial())} />;
 }
 
 /**
  * 한 장씩 말하는 대화창. 웹 MentorDialog의 휴대폰 모양처럼 위에 슈엔 상반신, 아래 말상자에 대사가 한 글자씩 찍힌다.
  * 글자가 다 나오기 전에 "다음"을 누르거나 대사를 누르면 남은 글자를 먼저 채운다.
  */
-function MentorDialog({ scene, onClose }) {
+function MentorDialog({ scene, onClose, locked = false, dismissLabel: dismissOverride }) {
   const theme = useTheme();
   const [page, setPage] = useState(0);
   const { tone, title, pages, certificate, primary } = scene;
@@ -134,12 +149,13 @@ function MentorDialog({ scene, onClose }) {
   const typing = useTypewriter(text);
   const last = page >= pages.length - 1;
   const scold = tone === 'scold';
-  const dismissLabel = scold ? '죄송합니다, 사장님' : '네, 사장님';
+  const dismissLabel = dismissOverride ?? (scold ? '죄송합니다, 사장님' : '네, 사장님');
   const boxColor = scold ? theme.guardWash : theme.raised;
   const next = () => (typing.done ? setPage(page + 1) : typing.skip());
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => onClose()} statusBarTranslucent>
+    // locked면 뒤로 가기로 닫지 않는다(체험 종료 창은 가입하거나 체험을 끝내야 넘어간다).
+    <Modal visible transparent animationType="fade" onRequestClose={() => { if (!locked) onClose(); }} statusBarTranslucent>
       <View style={[styles.scrim, { backgroundColor: theme.scrim }]}>
         <View
           style={[styles.card, { backgroundColor: theme.card }, scold && { borderTopWidth: 6, borderTopColor: theme.guard }]}

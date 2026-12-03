@@ -106,7 +106,8 @@ function StockRow({ stock, onPick, onOpenStock }) {
 
 /** 글 목록. 최신 글부터 보이고, 답글은 한 단계까지만 단다. */
 function TalkBoard({ code, name, onLogin }) {
-  const { user, ready } = useAuth();
+  // 체험 계정은 글·답글·좋아요를 가입한 뒤에 쓴다(서버 requireMember). 누르면 가입 시트를 띄운다.
+  const { user, member, guest, ready } = useAuth();
   const [page, setPage] = useState(null);
   const [error, setError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -159,10 +160,10 @@ function TalkBoard({ code, name, onLogin }) {
   return (
     <Card padded={false}>
       <View style={styles.boardTop}>
-        {user ? <Composer code={code} parentId={null} placeholder={`${name}에 대한 생각을 남겨 주세요`} onPosted={posted} /> : (
+        {member ? <Composer code={code} parentId={null} placeholder={`${name}에 대한 생각을 남겨 주세요`} onPosted={posted} /> : (
           <View style={styles.signIn}>
-            <Txt variant="callout" tone="inkSoft" style={styles.grow}>로그인하고 글을 남겨 보세요.</Txt>
-            <Button label="로그인" small onPress={onLogin} />
+            <Txt variant="callout" tone="inkSoft" style={styles.grow}>{guest ? '가입하면 글을 남길 수 있어요.' : '로그인하고 글을 남겨 보세요.'}</Txt>
+            <Button label={guest ? '가입하기' : '로그인'} small onPress={onLogin} />
           </View>
         )}
       </View>
@@ -173,9 +174,9 @@ function TalkBoard({ code, name, onLogin }) {
         </View>
       ) : null}
       {!page ? (error ? null : <Empty loading text="토론 글을 불러오는 중이에요" />)
-        : page.posts.length === 0 ? <Empty text={user ? '아직 글이 없어요. 첫 글을 남겨 보세요.' : '아직 글이 없어요.'} />
+        : page.posts.length === 0 ? <Empty text={member ? '아직 글이 없어요. 첫 글을 남겨 보세요.' : '아직 글이 없어요.'} />
         : page.posts.map((post, index) => (
-          <Post key={post.id} code={code} post={post} signedIn={Boolean(user)} divided={index > 0} onChange={update} onPosted={posted} onLogin={onLogin} />
+          <Post key={post.id} code={code} post={post} signedIn={member} divided={index > 0} onChange={update} onPosted={posted} onLogin={onLogin} />
         ))}
       {page?.hasMore ? (
         <Pressable accessibilityRole="button" disabled={loadingMore} onPress={() => void more()} style={styles.more}>

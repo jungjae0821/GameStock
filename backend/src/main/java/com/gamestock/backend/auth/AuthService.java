@@ -35,6 +35,11 @@ public class AuthService {
      */
     public static final String GUEST_PASSWORD = "GUEST";
     static final String GUEST_NICKNAME_PREFIX = "체험";
+    /**
+     * 체험 계정에게 발급한 커스텀 토큰(앱 WebView 로그인용)에 붙이는 표식. 커스텀 토큰으로 로그인한 세션은
+     * sign_in_provider가 custom이라, 표식이 없으면 가입하지 않은 체험 계정이 일반 회원으로 바뀐다.
+     */
+    static final String GUEST_CLAIM = "gs_guest";
     private final JdbcTemplate jdbc;
     private final Clock clock;
     /**
@@ -154,10 +159,15 @@ public class AuthService {
         return count != null && count > 0;
     }
 
-    /** Firebase 익명 로그인 토큰이면 true. 가입 수단을 붙인 뒤의 토큰은 password·google.com 같은 값을 갖는다. */
+    /**
+     * Firebase 익명 로그인 토큰이거나, 체험 계정에게 발급한 커스텀 토큰(GUEST_CLAIM)으로 로그인한 세션이면 true.
+     * 가입 수단을 붙인 뒤의 토큰은 password·google.com 같은 값을 갖는다.
+     */
     static boolean anonymous(FirebaseToken token) {
-        Object firebase = token.getClaims() == null ? null : token.getClaims().get("firebase");
-        return firebase instanceof Map<?, ?> claims && "anonymous".equals(claims.get("sign_in_provider"));
+        Map<String, Object> all = token.getClaims();
+        if (all == null) return false;
+        if (Boolean.TRUE.equals(all.get(GUEST_CLAIM))) return true;
+        return all.get("firebase") instanceof Map<?, ?> claims && "anonymous".equals(claims.get("sign_in_provider"));
     }
 
     private LoginUser activeUser(FirebaseToken token) {
@@ -190,7 +200,9 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "앱을 최신 버전으로 업데이트한 뒤 다시 로그인해 주세요.");
         FirebaseToken token = verifyToken(authorization);
         try {
-            String customToken = FirebaseAuth.getInstance().createCustomToken(token.getUid());
+            String customToken = anonymous(token)
+                    ? FirebaseAuth.getInstance().createCustomToken(token.getUid(), Map.of(GUEST_CLAIM, true))
+                    : FirebaseAuth.getInstance().createCustomToken(token.getUid());
             String code = UUID.randomUUID().toString().replace("-", "");
             Instant expiresAt = clock.instant().plusSeconds(MOBILE_CODE_TTL_SECONDS);
             jdbc.update("DELETE FROM mobile_login_codes WHERE expires_at <= ?", Timestamp.from(clock.instant()));

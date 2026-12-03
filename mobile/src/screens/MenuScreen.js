@@ -45,11 +45,17 @@ export function MenuScreen({ onOpen, onOpenPublic, onLogin }) {
   const theme = useTheme();
   const { scheme, setScheme } = useThemeMode();
   const insets = useSafeAreaInsets();
-  const { user, profile, signOut } = useAuth();
-  const confirmSignOut = () => Alert.alert('로그아웃할까요?', '앱과 앱 안의 웹 화면에서 모두 로그아웃해요.', [
-    { text: '취소', style: 'cancel' },
-    { text: '로그아웃', style: 'destructive', onPress: () => void signOut() },
-  ]);
+  const { user, guest, profile, signOut } = useAuth();
+  // 체험 계정은 로그아웃하면 다시 들어올 방법이 없다. 기록이 사라진다는 걸 먼저 알린다(웹 ProfileMenu와 같다).
+  const confirmSignOut = () => (guest
+    ? Alert.alert('체험을 끝낼까요?', '체험을 끝내면 지금까지 체험한 자산과 기록으로 돌아올 수 없어요. 이어 가려면 먼저 가입해 주세요.', [
+      { text: '취소', style: 'cancel' },
+      { text: '체험 끝내기', style: 'destructive', onPress: () => void signOut() },
+    ])
+    : Alert.alert('로그아웃할까요?', '앱과 앱 안의 웹 화면에서 모두 로그아웃해요.', [
+      { text: '취소', style: 'cancel' },
+      { text: '로그아웃', style: 'destructive', onPress: () => void signOut() },
+    ]));
   return (
     <View style={styles.fill}>
       <ScrollView
@@ -57,7 +63,15 @@ export function MenuScreen({ onOpen, onOpenPublic, onLogin }) {
         contentContainerStyle={{ paddingTop: insets.top + SPACE.sm, paddingBottom: SPACE.xxl, paddingHorizontal: SPACE.lg }}
       >
         <Txt variant="page" accessibilityRole="header" style={styles.title}>설정</Txt>
-        {user ? (
+        {user && guest ? (
+          <View style={[styles.card, styles.guest, { backgroundColor: theme.card }]}>
+            <Txt variant="headline" numberOfLines={1}>{profile?.nickname ?? '체험 계정'}</Txt>
+            <Txt variant="callout" tone="inkSoft">체험 중이에요. 가입하면 지금 자산과 기록이 그대로 이어지고, 랭킹·글쓰기·채팅도 쓸 수 있어요.</Txt>
+            <Pressable accessibilityRole="button" onPress={onLogin} style={({ pressed }) => [styles.loginButton, { backgroundColor: theme.ink, opacity: pressed ? 0.85 : 1 }]}>
+              <Txt variant="body" style={{ color: theme.ground }}>가입하고 이어가기</Txt>
+            </Pressable>
+          </View>
+        ) : user ? (
           <View style={styles.who} accessible accessibilityLabel={`${profile?.nickname ?? '내 계정'}, ${user.email ?? ''}로 로그인됨`}>
             <Txt variant="headline" numberOfLines={1}>{profile?.nickname ?? '내 계정'}</Txt>
             {user.email ? <Txt variant="caption" tone="inkSoft" numberOfLines={1}>{user.email}</Txt> : null}
@@ -115,7 +129,7 @@ export function MenuScreen({ onOpen, onOpenPublic, onLogin }) {
         </View>
         {user ? (
           <Pressable accessibilityRole="button" onPress={confirmSignOut} style={({ pressed }) => [styles.card, styles.signOut, { backgroundColor: pressed ? theme.pressed : theme.card }]}>
-            <Txt variant="callout" tone="inkSoft">로그아웃</Txt>
+            <Txt variant="callout" tone="inkSoft">{guest ? '체험 끝내기' : '로그아웃'}</Txt>
           </Pressable>
         ) : null}
       </ScrollView>
