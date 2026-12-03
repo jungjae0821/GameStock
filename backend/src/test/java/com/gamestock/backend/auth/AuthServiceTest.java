@@ -340,6 +340,31 @@ class AuthServiceTest {
         assertFalse(AuthService.anonymous(member));
     }
 
+    @Test void customTokenSessionsIssuedToGuestsStayGuests() {
+        com.google.firebase.auth.FirebaseToken webView = mock(com.google.firebase.auth.FirebaseToken.class);
+        when(webView.getClaims()).thenReturn(java.util.Map.of(AuthService.GUEST_CLAIM, true, "firebase", java.util.Map.of("sign_in_provider", "custom")));
+        com.google.firebase.auth.FirebaseToken member = mock(com.google.firebase.auth.FirebaseToken.class);
+        when(member.getClaims()).thenReturn(java.util.Map.of("firebase", java.util.Map.of("sign_in_provider", "custom")));
+        assertTrue(AuthService.anonymous(webView));
+        assertFalse(AuthService.anonymous(member));
+    }
+
+    @Test void mobileCodeForGuestCarriesGuestClaim() throws Exception {
+        var firebase = mock(com.google.firebase.auth.FirebaseAuth.class);
+        var token = mock(com.google.firebase.auth.FirebaseToken.class);
+        when(token.getUid()).thenReturn("guest-uid");
+        when(token.getClaims()).thenReturn(java.util.Map.of("firebase", java.util.Map.of("sign_in_provider", "anonymous")));
+        when(firebase.verifyIdToken("guest", true)).thenReturn(token);
+        when(firebase.createCustomToken(eq("guest-uid"), anyMap())).thenReturn("custom");
+        try (var mocked = mockStatic(com.google.firebase.auth.FirebaseAuth.class)) {
+            mocked.when(com.google.firebase.auth.FirebaseAuth::getInstance).thenReturn(firebase);
+            var auth = new AuthService(mock(JdbcTemplate.class), Clock.fixed(NOW, ZoneOffset.UTC));
+            auth.issueMobileCode("Bearer guest", "a".repeat(43));
+            verify(firebase).createCustomToken("guest-uid", java.util.Map.of(AuthService.GUEST_CLAIM, true));
+            verify(firebase, never()).createCustomToken("guest-uid");
+        }
+    }
+
     @Test void guestAccountBecomesMemberWhenTokenIsNoLongerAnonymous() throws Exception {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM users WHERE id = ? AND password_hash"), eq(Integer.class), eq(7L), eq(AuthService.GUEST_PASSWORD)))

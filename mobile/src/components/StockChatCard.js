@@ -35,7 +35,7 @@ const clock = ms => {
 /** showHead가 false면 머리 줄을 뺀다. 위에 이미 종목과 '실시간 채팅'이 보이는 토론 탭에서 쓴다. */
 export function StockChatCard({ code, name, onLogin, showHead = true }) {
   const theme = useTheme();
-  const { user, profile } = useAuth();
+  const { user, member, guest, profile } = useAuth();
   const uid = user?.uid ?? null;
   const [entries, setEntries] = useState(null);
   const [olderMore, setOlderMore] = useState(false);
@@ -174,10 +174,11 @@ export function StockChatCard({ code, name, onLogin, showHead = true }) {
           </ScrollView>
         )}
       </View>
-      {user ? <Composer code={code} onSent={sent} /> : (
+      {/* 체험 계정은 가입한 뒤에 채팅한다(서버 requireMember). */}
+      {member ? <Composer code={code} onSent={sent} /> : (
         <View style={styles.signIn}>
-          <Txt variant="callout" tone="inkSoft" style={styles.grow}>로그인하면 채팅에 참여할 수 있어요.</Txt>
-          <Button label="로그인" small onPress={onLogin} />
+          <Txt variant="callout" tone="inkSoft" style={styles.grow}>{guest ? '가입하면 채팅에 참여할 수 있어요.' : '로그인하면 채팅에 참여할 수 있어요.'}</Txt>
+          <Button label={guest ? '가입하기' : '로그인'} small onPress={onLogin} />
         </View>
       )}
     </Card>

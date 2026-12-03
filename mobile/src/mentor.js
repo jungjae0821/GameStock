@@ -117,6 +117,15 @@ const ALLOCATION = {
   STAFF: 3_000_000, ASSOCIATE: 10_000_000, MANAGER: 30_000_000, SENIOR_MANAGER: 100_000_000, GENERAL_MANAGER: 300_000_000, EXECUTIVE: 1_000_000_000,
 };
 /** 한 번에 하나만 말한다. 승진이 강등보다, 강등이 재교육·일일 한도보다 먼저다. */
+/** 체험 계정이 사원으로 발령받았을 때. 가입해야 이어서 쓸 수 있다. 웹 TRIAL_GATE_SPEECH와 같은 대사다. */
+export const TRIAL_GATE_SPEECH = {
+  title: '정식 입사 서류',
+  pages: [
+    'OJT 통과했네? 흥, 체험치고는 제법이야. 근데 사원 발령장은 이름 있는 사람한테만 줘. 넌 아직 서류 한 장 안 낸 체험생이잖아.',
+    '가입하면 지금 자산이랑 기록, 사원 발령까지 그대로 이어 줄게. 안 하면 여기서 끝이야. 주문도 탭 베팅도 못 해. 고민할 시간에 서류나 내.',
+  ],
+};
+
 export const PRIORITY = { PROMOTE: 4, DEMOTE: 3, RETRAIN: 2, DAY_LIMIT: 1 };
 
 const kstDate = iso => {

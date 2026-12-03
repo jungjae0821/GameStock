@@ -8,7 +8,7 @@ import { authErrorMessage, useAuth } from '../auth';
 import { WEB_APP_URL } from '../config';
 import { FONT_FAMILY, RADIUS, SPACE, TYPE, Txt, useTheme } from '../theme';
 
-const TITLES = { choose: '로그인', email: '이메일 로그인', register: '이메일로 회원가입', reset: '비밀번호 찾기' };
+const TITLES = { choose: '로그인', guest: '가입하고 이어가기', email: '이메일 로그인', register: '이메일로 회원가입', reset: '비밀번호 찾기' };
 const DESCRIPTIONS = {
   choose: '',
   email: '이메일과 비밀번호로 로그인하세요.',
@@ -46,7 +46,7 @@ function GoogleMark() {
 export function LoginScreen({ visible, onClose }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { user, googleError, googleInApp, signInEmail, register, resetPassword, startGoogle } = useAuth();
+  const { user, guest, googleError, googleInApp, signInEmail, register, resetPassword, startGoogle, startGuest } = useAuth();
   const [method, setMethod] = useState('choose');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,7 +60,8 @@ export function LoginScreen({ visible, onClose }) {
   const passwordRef = useRef(null);
   const confirmRef = useRef(null);
 
-  useEffect(() => { if (visible && user) onClose(); }, [visible, user, onClose]);
+  // 체험 계정은 아직 가입 전이라 시트를 닫지 않고 가입 방법을 보여 준다. 가입이 끝나면(guest가 풀리면) 닫힌다.
+  useEffect(() => { if (visible && user && !guest) onClose(); }, [visible, user, guest, onClose]);
   useEffect(() => { if (googleError) { setError(googleError); setWaitingGoogle(false); } }, [googleError]);
   useEffect(() => {
     if (!visible) return;
@@ -84,6 +85,21 @@ export function LoginScreen({ visible, onClose }) {
     setError('');
     setWaitingGoogle(true);
     try { if (!(await startGoogle())) setWaitingGoogle(false); } catch (failure) { setError(authErrorMessage(failure)); setWaitingGoogle(false); }
+  };
+
+  /** 로그인 없이 체험하기. 체험 계정이 만들어지면 시트를 닫는다. */
+  const tryGuest = async () => {
+    if (busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      await startGuest();
+      onClose();
+    } catch (failure) {
+      setError(authErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submit = async () => {
@@ -124,13 +140,13 @@ export function LoginScreen({ visible, onClose }) {
         <View style={[styles.sheet, { backgroundColor: theme.card, marginTop: insets.top + SPACE.lg, marginBottom: insets.bottom + SPACE.lg }]}>
           <View style={styles.bar}>
             {isForm ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="로그인 방법 다시 고르기" onPress={() => switchTo(method === 'email' ? 'choose' : 'email')} hitSlop={8} style={styles.barButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel="로그인 방법 다시 고르기" onPress={() => switchTo(method === 'email' || (guest && method === 'register') ? 'choose' : 'email')} hitSlop={8} style={styles.barButton}>
                 <Ionicons name="chevron-back" size={24} color={theme.ink} />
               </Pressable>
             ) : null}
             <View style={styles.heading}>
               <Image source={require('../../assets/brand/shuen-mark.png')} style={styles.mark} accessibilityIgnoresInvertColors />
-              <Txt variant="title" accessibilityRole="header" numberOfLines={1} style={styles.shrink}>{TITLES[method]}</Txt>
+              <Txt variant="title" accessibilityRole="header" numberOfLines={1} style={styles.shrink}>{guest && method === 'choose' ? TITLES.guest : TITLES[method]}</Txt>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="로그인 닫기" onPress={onClose} hitSlop={8} style={styles.barButton}>
               <Ionicons name="close" size={24} color={theme.ink} />
@@ -141,17 +157,36 @@ export function LoginScreen({ visible, onClose }) {
 
           {method === 'choose' ? (
             <View style={styles.stack}>
+              {guest ? (
+                <View style={[styles.note, { backgroundColor: theme.raised }]} accessibilityRole="text">
+                  <Txt variant="callout">지금은 체험 중이에요. 여기서 가입하면 체험하면서 쌓은 자산과 기록이 그대로 이어져요.</Txt>
+                  <Txt variant="caption" tone="inkSoft">이미 가입한 계정으로 로그인하면 체험 기록은 이어지지 않아요.</Txt>
+                </View>
+              ) : null}
               <Pressable accessibilityRole="button" onPress={() => void google()} disabled={waitingGoogle} style={({ pressed }) => [styles.button, styles.outline, { borderColor: theme.edge, backgroundColor: pressed ? theme.pressed : theme.card }]}>
                 {waitingGoogle ? <ActivityIndicator color={theme.inkSoft} /> : <GoogleMark />}
-                <Txt variant="body">{waitingGoogle ? 'Google 계정을 확인하는 중이에요' : 'Google로 로그인'}</Txt>
+                <Txt variant="body">{waitingGoogle ? 'Google 계정을 확인하는 중이에요' : guest ? 'Google로 가입하고 이어가기' : 'Google로 로그인'}</Txt>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => switchTo('email')} style={({ pressed }) => [styles.button, styles.outline, { borderColor: theme.edge, backgroundColor: pressed ? theme.pressed : theme.card }]}>
+              <Pressable accessibilityRole="button" onPress={() => switchTo(guest ? 'register' : 'email')} style={({ pressed }) => [styles.button, styles.outline, { borderColor: theme.edge, backgroundColor: pressed ? theme.pressed : theme.card }]}>
                 <Ionicons name="mail-outline" size={19} color={theme.ink} />
-                <Txt variant="body">이메일로 로그인</Txt>
+                <Txt variant="body">{guest ? '이메일로 가입하고 이어가기' : '이메일로 로그인'}</Txt>
               </Pressable>
+              {guest ? (
+                <View style={styles.links}><TextLink text="이미 가입한 계정으로 로그인" onPress={() => switchTo('email')} /></View>
+              ) : (
+                <Pressable accessibilityRole="button" onPress={() => void tryGuest()} disabled={busy} style={({ pressed }) => [styles.button, { backgroundColor: theme.raised, opacity: busy ? 0.6 : pressed ? 0.85 : 1 }]}>
+                  {busy ? <ActivityIndicator color={theme.inkSoft} /> : <Ionicons name="play-circle-outline" size={19} color={theme.ink} />}
+                  <Txt variant="body">{busy ? '체험 계정을 만드는 중이에요' : '로그인 없이 바로 체험하기'}</Txt>
+                </Pressable>
+              )}
               <Txt variant="caption" tone="inkSoft" style={styles.help}>
                 처음 로그인하면 계정이 만들어져요. 계속하면 만 14세 이상이며 <LegalLinks />에 동의한 것으로 봐요.
               </Txt>
+              {!guest ? (
+                <Txt variant="caption" tone="inkSoft" style={styles.help}>
+                  체험 계정은 랭킹에 오르지 않고, 글쓰기·채팅은 가입한 뒤에 쓸 수 있어요. 체험하면서 쌓은 기록은 가입할 때 그대로 이어져요.
+                </Txt>
+              ) : null}
               {waitingGoogle && !googleInApp ? <Txt variant="caption" tone="inkSoft" style={styles.help}>로그인 창에서 "앱 로그인 완료하기"를 누르면 이 화면으로 돌아와요.</Txt> : null}
             </View>
           ) : (
@@ -238,7 +273,7 @@ export function LoginScreen({ visible, onClose }) {
               ) : null}
               <Pressable accessibilityRole="button" onPress={() => void submit()} disabled={busy} style={({ pressed }) => [styles.button, { backgroundColor: theme.ink, opacity: busy ? 0.6 : pressed ? 0.85 : 1, marginTop: SPACE.sm }]}>
                 {busy ? <ActivityIndicator color={theme.ground} /> : null}
-                <Txt variant="body" style={{ color: theme.ground }}>{method === 'register' ? '회원가입' : method === 'reset' ? '재설정 메일 받기' : '로그인'}</Txt>
+                <Txt variant="body" style={{ color: theme.ground }}>{method === 'register' ? (guest ? '가입하고 이어가기' : '회원가입') : method === 'reset' ? '재설정 메일 받기' : '로그인'}</Txt>
               </Pressable>
               {method === 'email' ? (
                 <View style={styles.links}>
@@ -296,6 +331,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, borderRadius: RADIUS, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.lg },
   outline: { borderWidth: 1 },
   help: { marginTop: SPACE.xs, textAlign: 'center' },
+  note: { borderRadius: RADIUS, padding: SPACE.md, gap: SPACE.xs, marginBottom: SPACE.xs },
   label: { marginTop: SPACE.xs },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: SPACE.xs },
   input: { minHeight: 52, borderWidth: 1, borderRadius: RADIUS, paddingHorizontal: SPACE.lg, fontFamily: FONT_FAMILY, fontSize: TYPE.body.fontSize },

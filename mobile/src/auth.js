@@ -6,8 +6,9 @@ import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword, deleteUser, getAuth, getReactNativePersistence, GoogleAuthProvider, initializeAuth, onIdTokenChanged,
-  sendPasswordResetEmail, signInWithCredential, signInWithCustomToken, signInWithEmailAndPassword, signOut as firebaseSignOut, validatePassword,
+  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, getReactNativePersistence, GoogleAuthProvider, initializeAuth, linkWithCredential,
+  onIdTokenChanged, sendPasswordResetEmail, signInAnonymously, signInWithCredential, signInWithCustomToken, signInWithEmailAndPassword,
+  signOut as firebaseSignOut, validatePassword,
 } from 'firebase/auth';
 import { API_BASE_URL, FIREBASE_CONFIG, GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID, WEB_APP_URL } from './config';
 
@@ -84,6 +85,9 @@ export function authErrorMessage(error) {
     case 'auth/operation-not-allowed': return '이 로그인 방법은 지금 쓸 수 없어요. 다른 방법을 선택해 주세요.';
     case 'auth/too-many-requests': return '요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.';
     case 'auth/user-disabled': return '이 계정은 지금 로그인할 수 없어요.';
+    case 'auth/admin-restricted-operation': return '지금은 로그인 없이 체험하기를 쓸 수 없어요. 로그인해 주세요.';
+    case 'auth/credential-already-in-use': return '이미 가입된 계정이에요. 그 계정으로 로그인해 주세요.';
+    case 'auth/provider-already-linked': return '이미 이 방법으로 가입했어요.';
     case 'auth/network-request-failed':
     case 'NETWORK_ERROR': return '연결을 확인한 뒤 다시 시도해 주세요.';
     case 'PLAY_SERVICES_NOT_AVAILABLE': return '이 기기에서 Google Play 서비스를 쓸 수 없어요. 이메일로 로그인해 주세요.';
@@ -100,6 +104,8 @@ export const useAuth = () => useContext(AuthContext);
  */
 export function AuthProvider({ children, onWebToken, onWebSignOut }) {
   const [user, setUser] = useState(firebaseAuth.currentUser);
+  // 체험 계정(익명 로그인)인지. 가입 수단을 붙이면 같은 사용자 객체가 남아 user는 그대로라 따로 갖는다.
+  const [guest, setGuest] = useState(Boolean(firebaseAuth.currentUser?.isAnonymous));
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState(null);
   const [googleError, setGoogleError] = useState('');
@@ -116,6 +122,7 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
 
   useEffect(() => onIdTokenChanged(firebaseAuth, next => {
     setUser(next);
+    setGuest(Boolean(next?.isAnonymous));
     setReady(true);
     if (next) void loadProfile(); else setProfile(null);
   }), [loadProfile]);
@@ -139,6 +146,25 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
     await loadProfile();
   }, [loadProfile, syncWeb]);
 
+  /**
+   * 체험 계정에 가입 수단을 붙인 뒤. UID가 그대로라 서버가 다음 요청에서 같은 계정을 일반 회원으로 바꾸고
+   * 자산·주문·커리어를 그대로 잇는다. 새 토큰을 받아야 isAnonymous가 풀린다.
+   */
+  const afterLink = useCallback(async () => {
+    const current = firebaseAuth.currentUser;
+    if (!current) return;
+    await current.getIdToken(true);
+    setGuest(Boolean(current.isAnonymous));
+    await connect();
+  }, [connect]);
+
+  /** 로그인 없이 체험하기. 웹 startGuestSession과 같이 Firebase 익명 로그인으로 체험 계정을 만든다. */
+  const startGuest = useCallback(async () => {
+    if (firebaseAuth.currentUser) return;
+    await signInAnonymously(firebaseAuth);
+    await connect();
+  }, [connect]);
+
   const signInEmail = useCallback(async (email, password) => {
     await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
     await connect();
@@ -156,9 +182,16 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
       ].filter(Boolean);
       throw new Error(missing.length ? `비밀번호 조건을 확인해 주세요: ${missing.join(', ')}` : '비밀번호가 가입 조건에 맞지 않아요.');
     }
+    const current = firebaseAuth.currentUser;
+    if (current?.isAnonymous) {
+      // 체험 중이면 새 계정을 만들지 않고 체험 계정에 이메일을 붙여 기록을 잇는다.
+      await linkWithCredential(current, EmailAuthProvider.credential(email.trim(), password));
+      await afterLink();
+      return;
+    }
     await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
     await connect();
-  }, [connect]);
+  }, [connect, afterLink]);
 
   const resetPassword = useCallback(email => sendPasswordResetEmail(firebaseAuth, email.trim()), []);
 
@@ -201,7 +234,19 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
       if (response.type !== 'success') return false;
       const idToken = response.data.idToken;
       if (!idToken) throw new Error('Google 계정 정보를 받지 못했어요. 다시 시도해 주세요.');
-      await signInWithCredential(firebaseAuth, GoogleAuthProvider.credential(idToken));
+      const credential = GoogleAuthProvider.credential(idToken);
+      const current = firebaseAuth.currentUser;
+      if (current?.isAnonymous) {
+        try {
+          await linkWithCredential(current, credential);
+          await afterLink();
+          return true;
+        } catch (error) {
+          // 이미 가입한 Google 계정이면 그 계정으로 로그인한다. 체험 기록은 이어지지 않는다(웹과 같다).
+          if (error?.code !== 'auth/credential-already-in-use') throw error;
+        }
+      }
+      await signInWithCredential(firebaseAuth, credential);
       await connect();
       return true;
     }
@@ -221,7 +266,7 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
     if (result.type !== 'success') return false;
     await finishWebGoogle(result.url);
     return true;
-  }, [connect, finishWebGoogle, redirectUri]);
+  }, [connect, afterLink, finishWebGoogle, redirectUri]);
 
   useEffect(() => {
     // 인증 세션 밖에서 딥링크로 돌아온 경우(앱이 다시 시작된 경우 등)도 받는다.
@@ -247,7 +292,8 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
   }, [onWebSignOut]);
 
   const value = useMemo(() => ({
-    user, ready, profile, googleError, googleInApp: nativeGoogle, signInEmail, register, resetPassword, startGoogle, signOut, finishAccountDeletion, syncWeb, refreshProfile: loadProfile,
-  }), [user, ready, profile, googleError, signInEmail, register, resetPassword, startGoogle, signOut, finishAccountDeletion, syncWeb, loadProfile]);
+    user, ready, profile, guest, member: Boolean(user) && !guest, googleError, googleInApp: nativeGoogle,
+    signInEmail, register, resetPassword, startGoogle, startGuest, signOut, finishAccountDeletion, syncWeb, refreshProfile: loadProfile,
+  }), [user, ready, profile, guest, googleError, signInEmail, register, resetPassword, startGoogle, startGuest, signOut, finishAccountDeletion, syncWeb, loadProfile]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
