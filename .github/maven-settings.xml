@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CI 전용 Maven 설정. 워크플로가 ~/.m2/settings.xml로 복사해 쓴다.
+
+  Maven Central(repo.maven.apache.org)이 GitHub 러너의 요청을 HTTP 429로 막아
+  spring-boot-starter-parent를 받지 못하고 빌드가 실패한 적이 있다(2026-12-04).
+  Google이 운영하는 Maven Central 미러를 먼저 찾고, 없거나 실패하면 Central에서 찾는다.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <profiles>
+    <profile>
+      <id>central-mirror-first</id>
+      <repositories>
+        <repository>
+          <id>google-maven-central</id>
+          <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>google-maven-central</id>
+          <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>central-mirror-first</activeProfile>
+  </activeProfiles>
+</settings>
