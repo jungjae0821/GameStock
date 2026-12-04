@@ -60,7 +60,7 @@ export function openMarketStream(receive: (message: StreamMessage) => void, stat
     status(false); connect();
   };
   const unsubscribe = onAuthStateChanged(firebaseAuth, restart);
-  window.addEventListener("gamestock:api-base", restart);
+  window.addEventListener("syuen:api-base", restart);
   const heartbeat = setInterval(() => {
     if (socket?.readyState === WebSocket.OPEN && Date.now() - lastMessage > 45_000) socket.close();
     else send({ type: "PING" });
@@ -74,7 +74,7 @@ export function openMarketStream(receive: (message: StreamMessage) => void, stat
     },
     close() {
       stopped = true; unsubscribe(); clearTimeout(reconnect); clearInterval(heartbeat); clearInterval(renew);
-      window.removeEventListener("gamestock:api-base", restart); socket?.close(); status(false);
+      window.removeEventListener("syuen:api-base", restart); socket?.close(); status(false);
     },
   };
 }

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredItem } from './legacyStorage';
 
 /*
  * 슈엔증권 사장 슈엔의 대사. 웹 src/next/mentor/lines.ts와 같은 글이다. 고칠 때는 두 곳을 같이 고친다.
@@ -159,13 +160,13 @@ export function sceneForEvent(event, nick) {
  * 슈엔이 이미 한 말. 이 기기에만 사용자별로 남긴다(웹은 브라우저마다 따로 남긴다).
  * 저장소를 못 쓰면 이번 실행 동안만 기억한다. 서버 상태에는 영향이 없다.
  */
-const KEY = uid => `gamestock-mentor:${uid}`;
+const KEY = uid => `syuen-mentor:${uid}`;
 const memory = new Map();
 
 export async function readMentor(uid) {
   if (memory.has(uid)) return memory.get(uid);
   try {
-    const raw = await AsyncStorage.getItem(KEY(uid));
+    const raw = await getStoredItem(KEY(uid));
     const saved = raw ? JSON.parse(raw) : {};
     if (!memory.has(uid)) memory.set(uid, saved);
   } catch {

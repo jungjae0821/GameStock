@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredItem } from '../legacyStorage';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +28,7 @@ const DEFAULTS = [
 const MAX_INDICATORS = 12;
 // 아래 칸으로 그리는 지표 수. 셋 이상이면 차트가 호가를 화면 밖으로 밀어낸다.
 const MAX_OSCILLATORS = 2;
-const STORAGE_KEY = 'gamestock.indicators';
+const STORAGE_KEY = 'syuen.indicators';
 // 폰 폭에서 캔들이 1px로 뭉개지지 않도록 최근 캔들만 그린다. 지표는 전체 봉으로 계산한 뒤 같은 칸만큼 자른다.
 const MAX_BARS = 60;
 // 오른쪽 가격축 폭. 마지막 종가 꼬리표가 이 칸에 선다.
@@ -53,7 +54,7 @@ export function useIndicatorSettings() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY)
+    getStoredItem(STORAGE_KEY)
       .then(raw => {
         const saved = raw ? JSON.parse(raw) : null;
         if (active && saved && Array.isArray(saved.indicators)) {

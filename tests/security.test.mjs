@@ -23,7 +23,7 @@ async function symlinkOrSkip(t, target, path) {
 }
 
 test('malformed requests cannot stop the server or expose sibling directories/symlinks', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'gamestock-http-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'syuen-http-test-'));
   const root = join(dir, 'dist');
   await mkdir(root);
   await mkdir(join(dir, 'dist-private'));
@@ -51,7 +51,7 @@ test('malformed requests cannot stop the server or expose sibling directories/sy
 test('export excludes secrets, untracked files and symlinks before reading any content', async t => {
   for (const name of ['.env', '.env.local', 'backend/secrets/firebase-admin.json', '.aws/config', 'logs/debug.log', 'private.key', 'serviceAccount.json', '../escape'])
     assert.equal(exportablePath(name), false, name);
-  const dir = await mkdtemp(join(tmpdir(), 'gamestock-export-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'syuen-export-test-'));
   try {
     execFileSync('git', ['init', '-q', dir]);
     await writeFile(join(dir, 'source.ts'), 'export const x = 1;');

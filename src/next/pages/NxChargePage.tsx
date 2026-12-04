@@ -41,7 +41,7 @@ function Missions() {
                 </div>
                 <span className="nx-mission-reward nx-num">+{won(MISSION_REWARD)}</span>
                 {done ? <span className="nx-mission-state">받음</span> : !user ? (
-                  <button type="button" className="nx-btn is-small" aria-label={`${mission.title} 수행을 위해 로그인`} onClick={() => window.dispatchEvent(new Event("gamestock-request-login"))}>로그인</button>
+                  <button type="button" className="nx-btn is-small" aria-label={`${mission.title} 수행을 위해 로그인`} onClick={() => window.dispatchEvent(new Event("syuen-request-login"))}>로그인</button>
                 ) : pending.has(id) || !ready ? (
                   <span className="nx-mission-state">{pending.has(id) ? "지급 중" : "확인 중"}</span>
                 ) : (

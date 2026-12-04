@@ -1,3 +1,5 @@
+// 다른 모듈이 저장소를 읽기 전에 옛 gamestock 키를 새 키로 옮겨야 해서 가장 먼저 불러온다.
+import "./lib/legacyNames";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";

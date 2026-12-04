@@ -24,7 +24,7 @@
 
 ## 손으로 분류한 검증 표본
 
-`backend/src/test/java/com/gamestock/backend/market/NewsAnalysisTest.java`에 다음 표본을 고정해 둔다. `정답 방향`은 사람이 제목·요약을 읽고 부여한 라벨이며, 테스트는 실제 분류기의 방향(긍정·부정·중립)이 일치하는지 확인한다.
+`backend/src/test/java/com/syuen/backend/market/NewsAnalysisTest.java`에 다음 표본을 고정해 둔다. `정답 방향`은 사람이 제목·요약을 읽고 부여한 라벨이며, 테스트는 실제 분류기의 방향(긍정·부정·중립)이 일치하는지 확인한다.
 
 | 표본 | 관련성 | 정답 방향 | 검증 포인트 |
 | --- | --- | --- | --- |

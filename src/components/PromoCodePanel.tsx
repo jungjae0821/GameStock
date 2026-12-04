@@ -29,7 +29,7 @@ export function usePromoCode() {
         named.length > 0 ? `칭호 ${named.join(", ")}을(를) 받았어요.` : "",
       ].filter(Boolean);
       setMessage({ text: parts.length > 0 ? parts.join(" ") : "프로모션 코드를 사용했어요.", ok: true });
-      if (status.rewardCash > 0) window.dispatchEvent(new Event("gamestock:career"));
+      if (status.rewardCash > 0) window.dispatchEvent(new Event("syuen:career"));
       setCode("");
     } catch (failure) {
       setMessage({ text: failure instanceof Error ? failure.message : "프로모션 코드를 사용하지 못했습니다.", ok: false });

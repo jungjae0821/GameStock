@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-const EVENT_NAME = "gamestock:mission-reward";
+const EVENT_NAME = "syuen:mission-reward";
 const numberFormatter = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 
 export function announceMissionReward(amount: number): void {
   window.dispatchEvent(new CustomEvent<{ amount: number }>(EVENT_NAME, { detail: { amount } }));
   // 보상은 내 지갑으로 들어간다. 지갑을 보여 주는 커리어 화면이 다시 읽게 알린다.
-  window.dispatchEvent(new Event("gamestock:career"));
+  window.dispatchEvent(new Event("syuen:career"));
 }
 
 export function MissionRewardToast() {

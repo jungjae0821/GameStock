@@ -7,7 +7,7 @@ import { useModalDialog } from "../lib/useModalDialog";
 
 // Keep acknowledgements across home/market navigation, but announce each new phase.
 const acknowledged = new Set<string>();
-const HIDE_UNTIL_KEY = "gamestock-circuit-level3-hide-until";
+const HIDE_UNTIL_KEY = "syuen-circuit-level3-hide-until";
 const KST_OFFSET = 9 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 

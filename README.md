@@ -197,7 +197,7 @@
 - 내 계좌·충전·대출·칭호·프로필·관리자·출석은 네이티브 화면입니다. 커리어·전광판·퀀트·탭 베팅·약관처럼 네이티브 화면이 없는 경로는 `WebPane`(WebView)이 같은 웹 화면을 엽니다. 로그인 시트 안의 약관 링크는 시트를 닫지 않게 앱 안 브라우저 창으로 엽니다.
 - 슈엔 대화창은 웹과 같은 일러스트(`mobile/assets/characters/shuen.webp`)를 씁니다. 큰 대화창은 슈엔 상반신, 이름표, 말풍선 꼬리와 한 글자씩 찍히는 대사로 구성되고, 홈의 OJT 안내도 같은 모양을 작게 줄인 대화창입니다.
 - 수익 인증은 웹처럼 이미지를 만들지 않고, 같은 내용(수익률·직급·주력 게임·사이트 주소)을 휴대폰 공유 창에 글로 보냅니다.
-- Google 로그인은 네이티브 Google Sign-In이나 외부 브라우저로 진행하고, 브라우저 방식은 `gamestock://auth/callback` 딥링크로 일회용 코드(PKCE 검증)를 받아 Firebase Custom Token으로 바꿉니다.
+- Google 로그인은 네이티브 Google Sign-In이나 외부 브라우저로 진행하고, 브라우저 방식은 `syuen://auth/callback` 딥링크로 일회용 코드(PKCE 검증)를 받아 Firebase Custom Token으로 바꿉니다.
 - 외부 링크는 앱 밖 브라우저로 엽니다. 화면을 오른쪽으로 밀면 뒤로 갑니다.
 
 ---
@@ -302,7 +302,7 @@
 
 - 외부 프로그램에서 `/api/openapi/v1`로 주식·ETF·선물·옵션 시세를 조회하고 자기 계좌로 거래합니다. 명세는 `GET /api/openapi/openapi.json`(OpenAPI 3.0.3)입니다.
 - 시세는 인증 없이, 계좌·주문 조회는 `READ` 또는 `TRADE` 키, 주문·취소·청산은 `TRADE` 키가 필요합니다. 키는 로그인한 사용자가 `/api-docs`에서 발급하며, 원문은 발급 때 한 번만 보여 주고 서버에는 SHA-256 해시만 저장합니다. 계정당 활성 키 10개, 만기 1~365일(기본 90일)입니다.
-- 추가 패키지 없는 Python 예제가 `examples/gamestock_openapi.py`에 있습니다. 자세한 내용은 [OpenAPI 문서](docs/openapi.md)에 있습니다.
+- 추가 패키지 없는 Python 예제가 `examples/syuen_openapi.py`에 있습니다. 자세한 내용은 [OpenAPI 문서](docs/openapi.md)에 있습니다.
 
 ### 13. 계정 관리
 
@@ -654,7 +654,7 @@ npm start
 | 설정 키        | `gamestock.retention.interval-ms`, `gamestock.ledger-check.interval-ms`, `market.order-limit.*`, `gamestock.stop-orders.*`, `gamestock.quant.*`                              | 데이터 정리(2분)·장부 점검(10분) 주기, 주문 속도 제한, 손절·퀀트 설정 |
 | 모바일         | `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_WEB_APP_URL`                                                                                                                         | 네이티브 API 주소, WebView 웹 주소                    |
 | 모바일         | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`                                                                 | 네이티브 Google 로그인                                |
-| OpenAPI 예제   | `GAMESTOCK_API_KEY`                                                                                                                                                           | `examples/gamestock_openapi.py`가 읽는 API 키         |
+| OpenAPI 예제   | `SYUEN_API_KEY`                                                                                                                                                           | `examples/syuen_openapi.py`가 읽는 API 키         |
 | GitHub Actions | `FIREBASE_SERVICE_ACCOUNT`, `OCI_DEPLOY_SSH_KEY`, `OCI_SSH_KNOWN_HOSTS`(시크릿), `OCI_SSH_HOST`(변수)                                                                         | 자동 배포                                             |
 
 전체 기본값은 `backend/src/main/resources/application.yml`에 있습니다. 서비스 계정 키, DB 비밀번호, 토큰, Discord 웹훅은 Git에 넣지 않습니다(웹훅은 감시 서버의 권한 0600 파일로 systemd에 넘깁니다). `VITE_*` 값은 브라우저에 그대로 포함되므로 비밀 값을 넣으면 안 됩니다. 배포 워크플로는 `.env.example`을 `.env.production`으로 복사하고 `VITE_API_BASE_URL`만 지운 뒤 빌드하므로(API 주소는 `endpoints.json`에서 가져옴), 웹 공개 설정(Firebase 웹 설정·GA4 측정 ID)을 바꿀 때는 이 파일을 고칩니다.

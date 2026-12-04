@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredItem } from '../legacyStorage';
 import { useAuth } from '../auth';
 import { CHAT_MAX_LENGTH, deleteChat, failure, loadChat, sendChat, serverTime } from '../research';
 import { FONT_FAMILY, RADIUS, SPACE, TYPE, Txt, useTheme } from '../theme';
@@ -15,7 +16,7 @@ const CATCH_UP_PAGES = 5;
 const LIST_HEIGHT = 280;
 
 // 보낸 메시지의 authorId를 기억해 내 메시지를 알아본다. 프로필 응답에는 사용자 ID가 없다.
-const authorKey = uid => `gamestock.chat.author.${uid}`;
+const authorKey = uid => `syuen.chat.author.${uid}`;
 
 /** ID 오름차순으로 합친다. 같은 ID는 나중 값(삭제 표시 등)으로 바꾼다. */
 function merge(current, incoming) {
@@ -51,7 +52,7 @@ export function StockChatCard({ code, name, onLogin, showHead = true }) {
   useEffect(() => {
     setAuthor(null);
     if (!uid) return;
-    AsyncStorage.getItem(authorKey(uid)).then(value => { const id = Number(value); if (id > 0) setAuthor(id); }).catch(() => {});
+    getStoredItem(authorKey(uid)).then(value => { const id = Number(value); if (id > 0) setAuthor(id); }).catch(() => {});
   }, [uid]);
 
   const advance = items => { for (const entry of items) if (entry.id > after.current) after.current = entry.id; };

@@ -28,7 +28,7 @@ Android와 iOS 모두 대상이다. 하나의 Expo(React Native) 앱이 같은 �
 ## Operating Context
 
 - 웹(Firebase Hosting)과 앱이 같은 Spring Boot 백엔드(OCI), 같은 웹소켓 스트림(`/ws/stream`), 같은 Firebase 인증을 쓴다.
-- 앱은 현재 `mobile/App.js`의 `WebMirrorScreen`으로 웹 전체를 WebView에 띄운다. Google 로그인은 외부 브라우저에서 진행한 뒤 `gamestock://auth/callback` 딥링크로 일회용 코드를 받아 Custom Token으로 바꾼다.
+- 앱은 현재 `mobile/App.js`의 `WebMirrorScreen`으로 웹 전체를 WebView에 띄운다. Google 로그인은 외부 브라우저에서 진행한 뒤 `syuen://auth/callback` 딥링크로 일회용 코드를 받아 Custom Token으로 바꾼다.
 - 시세는 실시간으로 바뀌며, 거래 보호(±30% 가격제한폭, VI, 서킷브레이커)와 상·하한가 상태가 있다.
 
 ## Capabilities and Constraints
@@ -46,7 +46,7 @@ Android와 iOS 모두 대상이다. 하나의 Expo(React Native) 앱이 같은 �
 
 ## Brand Commitments
 
-- 서비스 이름은 **슈엔증권**이다. 앱 이름도 슈엔증권으로 통일한다(`mobile/app.json`의 "씹덕주식"은 바꿀 대상). GitHub 저장소와 로컬 폴더 이름은 GameStock이고, 코드 내부 이름(Java 패키지 등)은 `syuen`이다. 서버 서비스·경로·환경변수(`gamestock.service`, `/opt/gamestock`, `GAMESTOCK_*`)와 Firebase 프로젝트 ID, 앱 패키지, 브라우저 저장 키는 호환을 위해 gamestock을 유지한다.
+- 서비스 이름은 **슈엔증권**이다. 앱 이름도 슈엔증권이다. GitHub 저장소와 로컬 폴더 이름은 GameStock이고, 코드 내부 이름(Java 패키지, jar, 앱 스킴 `syuen://`, 웹·앱 저장 키와 이벤트 이름 등)은 `syuen`이다. 운영 서버가 읽는 이름(`gamestock.service`, `/opt/gamestock`, 배포 계정 `gamestock-deploy`, 환경변수 `GAMESTOCK_*`와 설정 키 `gamestock.*`, DB `gamestock`, MySQL 락 이름)과 Firebase 프로젝트 ID, 앱 패키지(`com.gamestock.mobile`)는 호환을 위해 gamestock을 유지한다. 업데이트 전 앱을 위해 웹은 옛 스킴 `gamestock://`과 옛 `gamestock-native-*` 이벤트도 받고, 옛 저장 키는 처음 읽을 때 새 키로 옮긴다(`src/lib/legacyNames.ts`, `mobile/src/legacyStorage.js`).
 - 브랜드 에셋: `public/brand/`의 파비콘·앱 아이콘(`shuen-icon-*.png`), 마크(`shuen-mark.png`, `mark-*.png`), 로고(`shuen-logo-light.png`, `shuen-logo-dark.png`), `mobile/assets/app-icon.png`.
 - 앱에서도 유지: 상승 적색·하락 청색(한국 관행), SN 앱 아이콘 마크, 웹의 핑크 브랜드색(#FD5886 계열), 게임 아이콘과 캐릭터 일러스트.
 - 앱 디자인은 국내 증권앱 표준 구성을 따른다(2026-10-21 결정). 완성도 기준은 토스증권과 카카오페이증권이며, 나란히 놓였을 때 밀리지 않아야 한다.

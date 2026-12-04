@@ -22,7 +22,7 @@ export type TitleStatus = {
   totalCount: number;
 };
 
-const AWARD_EVENT = "gamestock:title-awarded";
+const AWARD_EVENT = "syuen:title-awarded";
 
 const SPECIAL_DESCRIPTION = "프로모션 코드를 입력하면 획득 가능";
 const SPECIAL_TITLES: Array<Pick<UserTitle, "id" | "name">> = [

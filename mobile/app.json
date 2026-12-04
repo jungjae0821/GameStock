@@ -1,12 +1,12 @@
 {
   "expo": {
     "name": "슈엔증권",
-    "slug": "gamestock-mobile",
+    "slug": "syuen-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#12101C",
-    "scheme": "gamestock",
+    "scheme": ["syuen", "gamestock"],
     "icon": "./assets/app-icon.png",
     "android": {
       "package": "com.gamestock.mobile"

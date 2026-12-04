@@ -10,6 +10,7 @@ import { apiFetch } from "../lib/api";
 import { authErrorMessage, guestModeAvailable, loginPath, safeReturnPath, startGuestSession, useAuthUser } from "../lib/auth";
 import { reloadProfile } from "../lib/profile";
 import { mobileReturnTarget } from "../lib/mobileReturn";
+import { NATIVE_AUTH_EVENTS } from "../lib/legacyNames";
 import { MARKET_PATH, PRIVACY_PATH, TERMS_PATH, navigate, type LoginMethod } from "../router";
 
 const TITLES: Record<LoginMethod, string> = {
@@ -129,16 +130,16 @@ export function LoginCard({ method, next: nextProp, onDone, onMethodChange }: {
   useEffect(() => {
     const reportError = (event: Event) => {
       const detail = (event as CustomEvent<{ type?: string }>).detail;
-      if (event.type === "gamestock-native-auth" && detail?.type !== "GOOGLE_AUTH_ERROR") return;
+      if (event.type !== "syuen-login-error" && detail?.type !== "GOOGLE_AUTH_ERROR") return;
       setError("앱 로그인을 완료하지 못했습니다. 다시 시도해 주세요.");
       setBusy(false);
       setNativeWaiting(false);
     };
-    window.addEventListener("gamestock-native-auth", reportError);
-    window.addEventListener("gamestock-login-error", reportError);
+    for (const name of NATIVE_AUTH_EVENTS) window.addEventListener(name, reportError);
+    window.addEventListener("syuen-login-error", reportError);
     return () => {
-      window.removeEventListener("gamestock-native-auth", reportError);
-      window.removeEventListener("gamestock-login-error", reportError);
+      for (const name of NATIVE_AUTH_EVENTS) window.removeEventListener(name, reportError);
+      window.removeEventListener("syuen-login-error", reportError);
     };
   }, []);
 

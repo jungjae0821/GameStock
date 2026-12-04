@@ -50,7 +50,7 @@ const Loading = ({ label }: { label: string }) => (
 export function ProfileButton({ nickname, open, children }: { nickname: string; open: boolean; children: ReactNode }) {
   if (!open) return <>{children}</>;
   return (
-    <button type="button" className="nx-player-link" onClick={() => window.dispatchEvent(new CustomEvent("gamestock:open-profile", { detail: nickname }))}
+    <button type="button" className="nx-player-link" onClick={() => window.dispatchEvent(new CustomEvent("syuen:open-profile", { detail: nickname }))}
       aria-label={`${nickname}의 공개 포트폴리오 보기`}>
       {children}
     </button>
@@ -160,8 +160,8 @@ export function PublicProfileDialog() {
   const [nickname, setNickname] = useState<string | null>(null);
   useEffect(() => {
     const open = (event: Event) => setNickname(String((event as CustomEvent<string>).detail));
-    window.addEventListener("gamestock:open-profile", open);
-    return () => window.removeEventListener("gamestock:open-profile", open);
+    window.addEventListener("syuen:open-profile", open);
+    return () => window.removeEventListener("syuen:open-profile", open);
   }, []);
   return nickname ? <ProfileDialog key={nickname} nickname={nickname} onClose={() => setNickname(null)} /> : null;
 }

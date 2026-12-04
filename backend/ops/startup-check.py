@@ -5,7 +5,7 @@
 실패하는 문제(예: 생성자 주입 오류)는 배포 단계에서야 드러났다. 이 검사를 CI에서 먼저 돌린다.
 
 사용법:
-    DB_URL=... DB_USERNAME=... DB_PASSWORD=... python3 backend/ops/startup-check.py backend/target/gamestock-backend-0.1.0.jar
+    DB_URL=... DB_USERNAME=... DB_PASSWORD=... python3 backend/ops/startup-check.py backend/target/syuen-backend-0.1.0.jar
 
 DB에는 database/schema.sql이 먼저 적용돼 있어야 한다. 외부 뉴스·한강 수집은 끄고 띄운다.
 """

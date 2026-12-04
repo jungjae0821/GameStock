@@ -10,7 +10,7 @@
         <relativePath/>
     </parent>
     <groupId>com.syuen</groupId>
-    <artifactId>gamestock-backend</artifactId>
+    <artifactId>syuen-backend</artifactId>
     <version>0.1.0</version>
     <name>Syuen Backend</name>
     <description>웹과 모바일이 공유하는 슈엔증권 실시간 API</description>
