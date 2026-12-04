@@ -6,7 +6,7 @@
 
 서브컬처 게임 15종을 가상 주식 종목으로 상장했습니다. 사용자는 슈엔증권 프랍 데스크에 **수습 트레이더**로 입사해 회사 돈 100만원으로 게임 주식을 사고팔고, 실제 게임 뉴스와 다른 투자자들의 주문이 가격을 움직이는 과정을 실시간으로 지켜봅니다. 수습 OJT를 마치면 사원으로 발령받고, 그 뒤로는 거래 활동과 **같은 직급끼리 겨루는 주간 상대수익 순위**로 대리·과장을 거쳐 이사까지 승진합니다. 직급이 오를수록 운용한도와 성과급률이 커지고 선물·옵션·퀀트 데스크가 열립니다. 회사의 사장 **슈엔**이 대화창과 홈 전광판에서 직원(사용자)에게 말을 겁니다. 서비스 이름은 **슈엔증권**, 저장소와 백엔드 프로젝트 이름은 **GameStock**입니다.
 
-> 이 문서는 2026-12-03 기준입니다. 문서와 코드가 다르면 코드가 기준입니다.
+> 이 문서는 2026-12-04 기준입니다. 문서와 코드가 다르면 코드가 기준입니다.
 
 - 웹: https://gamestock-20994.web.app / https://syuenasset.xyz
 - API: https://gamestock-api.161-33-33-45.sslip.io (상태 확인 `/api/health`, 준비 확인 `/api/health/ready`)
@@ -30,16 +30,17 @@
 9. [봇의 역할](#봇의-역할)
 10. [거래 규칙과 수치](#거래-규칙과-수치)
 11. [상장 종목](#상장-종목)
-12. [로컬 실행](#로컬-실행)
-13. [환경변수](#환경변수)
-14. [배포와 운영](#배포와-운영)
-15. [장애 대응 기록](#장애-대응-기록)
-16. [테스트](#테스트)
-17. [저장소 구조](#저장소-구조)
-18. [최근 변경](#최근-변경)
-19. [한계와 주의사항](#한계와-주의사항)
-20. [관련 문서](#관련-문서)
-21. [라이선스와 저작권 고지](#라이선스와-저작권-고지)
+12. [REST API 한눈에 보기](#rest-api-한눈에-보기)
+13. [로컬 실행](#로컬-실행)
+14. [환경변수](#환경변수)
+15. [배포와 운영](#배포와-운영)
+16. [장애 대응 기록](#장애-대응-기록)
+17. [테스트](#테스트)
+18. [저장소 구조](#저장소-구조)
+19. [최근 변경](#최근-변경)
+20. [한계와 주의사항](#한계와-주의사항)
+21. [관련 문서](#관련-문서)
+22. [라이선스와 저작권 고지](#라이선스와-저작권-고지)
 
 ---
 
@@ -150,7 +151,7 @@
 | `/market/:code`, `/trade/:code`              | **거래 터미널** | 종목 상세와 주문을 한 화면에 모았습니다. 1시간~1년 캔들 차트와 지표(SMA·EMA·볼린저 밴드·RSI·MACD·ATR), **가격 변동 요인**(뉴스 지표 -10~+10과 "왜 움직였나" 문장, 지표와 같은 방향으로 가장 크게 기여한 뉴스 제목 포함), 매도·매수 5단계 호가와 실시간 체결, 종목토론·채팅, 주문 티켓(매수/매도, 지정가/시장가, 호가 단위 가격 조절, 보유·현금 비율로 수량 입력), 하단 계좌 패널(잔고·미체결·체결·손절익절 탭, 미체결 전체 취소) |
 | `/market/etf/:code`                          | **ETF**         | 카테고리 ETF와 지수 ETF를 NAV로 매매                                                                                                                                                                                                                          |
 | `/derivatives/futures`, `/derivatives/options` | **선물·옵션**  | 게임주 지수 무기한 선물(2x·5x·10x), 10분·1시간·일요일 18:00 만기 옵션 콜·풋 체인. 선물 증거금·강제청산, 옵션 블랙-숄즈 모의 프리미엄과 만기 현금결제. 선물은 대리, 옵션은 과장부터 열립니다                                                                      |
-| `/tap`                                       | **탭 베팅**     | 대형주 실시간 가격 위에 5초×1틱 격자를 깔고, 가격이 닿을 칸에 개인 지갑 돈을 겁니다. 사원부터 열립니다                                                                                                                                                       |
+| `/tap`, `/tap/:code`                         | **탭 베팅**     | 대형주 실시간 가격 위에 5초×1틱 격자를 깔고, 가격이 닿을 칸에 개인 지갑 돈을 겁니다. 사원부터 열립니다                                                                                                                                                       |
 | `/news`, `/news/:id`                         | **뉴스**        | 종목별 실제 게임 뉴스와 공식 발표 목록, 출처 필터. 기사를 고르면 옆에 본문이 열립니다. 기사 첫 문단 발췌, 원문 링크, **뉴스가 나온 순간의 가격과 지금 가격의 차이**를 함께 보여 줍니다. Esc로 닫고 ↑↓로 이웃 기사로 이동합니다                                     |
 | `/talk`, `/talk/:code`                       | **토론**        | 왼쪽 종목 목록, 가운데 종목토론(글·답글·좋아요, 글 쓸 때의 주가 표시), 오른쪽 실시간 채팅                                                                                                                                                                   |
 | `/ranking`                                   | **랭킹**        | 트레이더(순자산, 직급별 구분 줄), 부자(개인 지갑), 이번 주 수익률, 시즌, 팬덤전 탭. 커리어에 들어오지 않은 기존 회원은 **커리어 미참여** 묶음으로 모든 커리어 회원 아래에 따로 정렬합니다. 닉네임을 누르면 공개 포트폴리오를 봅니다                          |
@@ -164,8 +165,9 @@
 | `/titles`                                    | **칭호**        | 칭호 조건과 수집 현황, 분류별 보기, 랭킹에 보일 모습 미리보기, 장착                                                                                                                                                                                          |
 | `/settings`                                  | **설정**        | 닉네임 변경, 프로필 사진 선택·업로드, 계좌 초기화, 회원 탈퇴                                                                                                                                                                                                 |
 | `/api-docs`                                  | **API**         | OpenAPI 사용법과 예제, 로그인하면 API 키 발급·목록·폐기                                                                                                                                                                                                       |
-| `/admin/:section`                            | **관리자**      | 회원(조회·이용 정지·닉네임 조치·현금 지급/차감·완전 삭제), 주문 조회, 첫 방문 공지, 전광판 내리기·환불, 프로모션 코드, 감사 기록. 시장·봇 정지와 재개는 사유를 받은 뒤에만 됩니다. ADMIN 권한이 있어야 열리고 서버에서도 다시 확인합니다                       |
+| `/admin/:section`                            | **관리자**      | 회원(조회·이용 정지·닉네임 조치·현금 지급/차감·완전 삭제), 주문 조회, 첫 방문 공지, 전광판 내리기·환불, 프로모션 코드, 감사 기록. 시장·봇 정지와 재개는 사유를 받은 뒤에만 됩니다. 실행 설정 탭에서 봇 전체·트레이더 정지, 매칭 주기, 종목당 체결 목표를 바꿉니다. ADMIN 권한이 있어야 열리고 서버에서도 다시 확인합니다. 시즌·미션·종목 추가·권한·의심 거래·신고 처리처럼 화면이 없는 관리 기능은 [관리자 API](backend/ADMIN_API.md)로 씁니다 |
 | `/login/*`                                   | **로그인**      | 로그인 방법 선택, Google 로그인, 이메일 로그인, 회원가입, 비밀번호 재설정, **로그인 없이 체험하기**. 옆에 지금 시장 상황을 함께 보여 줍니다                                                                                                                                             |
+| `/terms`, `/privacy`                         | **약관**        | 이용약관과 개인정보처리방침(`NxLegalPage`). 원문은 `docs/legal/`에 있고, 앱은 같은 화면을 WebView로 엽니다                                                                                                                  |
 
 공통으로 뜨는 알림:
 
@@ -304,7 +306,9 @@
 
 ### 13. 계정 관리
 
-- **프로필 사진**: 기본 이미지 중 고르거나 JPEG/PNG(2MB, 한 변 4096px 이하)를 올립니다. 올린 사진은 384px 정사각 JPEG로 다시 그려 저장하므로 촬영 정보 같은 메타데이터가 남지 않습니다.
+- **닉네임**: 2~10자이고, 한 번 바꾸면 72시간 동안 다시 바꿀 수 없습니다. 같은 닉네임으로 저장하면 대기 시간이 새로 시작되지 않습니다. 가입할 때 짧은 기본 닉네임이 바닥나면 자릿수를 늘려 새 이름을 만듭니다.
+- **이용 정지**: 관리자가 정지한 계정은 로그인과 정지 안내 외의 모든 요청이 막히고, 정지 기간 동안 출석 보상도 받지 않습니다. 정지 기간이 지나면 자동으로 풀립니다.
+- **프로필 사진**: 기본 이미지 중 고르거나 JPEG/PNG(2MB, 한 변 4096px 이하)를 올립니다. 올린 사진은 384px 정사각 JPEG로 다시 그려 저장하므로 촬영 정보 같은 메타데이터가 남지 않습니다. 외부 주소의 이미지나 다른 회원이 올린 사진은 프로필로 고를 수 없습니다.
 - **회원 탈퇴**(`DELETE /api/account`): 지금 닉네임을 입력해야 진행됩니다. 계정 정지 → 미체결·자동 주문 취소 → 회원과 연결된 기록 삭제 → Firebase 로그인 계정 삭제 순서로 처리합니다. 웹 설정과 앱 프로필 화면에서 할 수 있고, 관리자 계정은 탈퇴할 수 없습니다.
 - **방문 통계**: 운영 빌드에서만 `firebase/analytics`를 따로 불러와 GA4로 페이지 방문을 수집합니다(`src/lib/firebase.ts`, 측정 ID는 `VITE_FIREBASE_MEASUREMENT_ID`). 첫 화면 번들을 키우지 않도록 지연 로드하고, 회원 계정과 연결하지 않습니다. 개발 서버와 E2E에서는 켜지지 않습니다. 쿠키 사용·보관 기간·거부 방법은 [개인정보처리방침](docs/legal/privacy-policy.md)에 적었고, Hosting CSP에 GA·Firebase 설치 도메인을 허용해 두었습니다.
 
@@ -511,6 +515,39 @@
 
 ---
 
+## REST API 한눈에 보기
+
+웹과 앱이 쓰는 백엔드 API를 컨트롤러별로 묶었습니다. 경로 앞의 `/api`는 공통입니다. 🔓는 로그인 없이 부를 수 있는 API이고, 나머지는 Firebase ID 토큰(`Authorization: Bearer`)이 필요합니다. 외부 프로그램용 API는 [OpenAPI](#12-openapi)를 따로 봅니다.
+
+| 묶음 | 주요 경로 | 하는 일 |
+| ---- | --------- | ------- |
+| 상태 | 🔓 `GET /health`, 🔓 `GET /health/ready` | 장부·봇 감시 상태, 준비 상태(정상 200 / 복구 중 503) |
+| 시세 | 🔓 `GET /stocks`, `/stocks/{code}/history`, `/stocks/{code}/chart`, `/stocks/{code}/trades`, `/orders/{code}`(호가), `/stocks/{code}/price-drivers`, `/market-status`, `/market-events` | 종목 목록·차트·체결·호가, 가격 변동 요인, 거래 보호 상태, 시장 이벤트 |
+| 주문·계좌 | `POST /orders`, `DELETE /orders/{id}`, `DELETE /orders`(전체 취소), `GET /orders`, `/portfolio`, `/settlements`, `/asset-history` | 주문·취소, 보유·미체결·체결·정산 내역, 자산 추이 |
+| 손절·익절 | `GET·POST /stop-orders`, `DELETE /stop-orders/{id}` | 자동 매도 감시 주문 |
+| 관심 종목 | `GET /watchlist`, `PUT·DELETE /watchlist/{code}` | 관심 종목 저장 |
+| 로그인·출석 | `POST /auth`, `GET /auth/attendance`, `POST /auth/mobile/issue`, `POST /auth/mobile/exchange` | 회원 확인·생성, 출석 처리, 앱·WebView용 일회용 코드와 Custom Token 교환 |
+| 프로필·계정 | `GET·PATCH /profile`, `POST /profile/photo`, 🔓 `GET /profile-photos/{id}.jpg`, `DELETE /account/reset`, `DELETE /account` | 닉네임·사진, 계정 초기화, 회원 탈퇴 |
+| 커리어 | `GET /career`, `POST /career/ojt/{step}`, `GET /career/wallet` | 직급·승진 진행도, OJT 단계 완료, 개인 지갑 원장 |
+| 참여 | `GET /engagement/me`, `/engagement/unlocks`, `PUT /engagement/fandom`, `PUT /engagement/public`, `POST /engagement/prediction`, 🔓 `/engagement/fandoms`·`/season`·`/feed`·`/ai-nicknames`·`/profiles/{nickname}` | 주력 게임, 공개 프로필, 일일 예측, 팬덤전, 시즌, 체결 소식, AI 표시, 공개 포트폴리오 |
+| 미션·칭호 | `GET /missions`, `POST /missions/{id}/reward`, `GET /titles`, `POST /titles/check`, `PUT /titles/equipped`, `POST /titles/promo`, 🔓 `GET /titles/weekly-ranking` | 오늘의 미션 보상, 칭호 확인·장착, 프로모션 코드 |
+| 랭킹 | 🔓 `GET /ranking`, 🔓 `GET /ranking/wealth` | 트레이더(운용계좌)·부자(개인 지갑) 랭킹 |
+| 뉴스 | 🔓 `GET /stocks/{code}/news`, 🔓 `GET /news/excerpt` | 종목 뉴스·공식 발표, 저장된 기사 발췌 |
+| 토론 | 🔓 `GET /stocks/{code}/talk`, 🔓 `GET /talk/recent`, `POST /stocks/{code}/talk`, `DELETE /talk/{id}`, `POST /talk/{id}/like`, `GET·POST /stocks/{code}/community/chat` | 종목토론 글·답글·좋아요, 홈 새 글, 실시간 채팅 |
+| 퀀트 | `GET /quant/capabilities`, `POST /quant/compile`, `POST /quant/backtest`, `/quant/projects`(CRUD), `PATCH /quant/projects/{id}/state`, `GET /quant/projects/{id}/runs`, `POST /stocks/{code}/chart-analysis` | 전략 컴파일·백테스트·저장·자동매매 켜기/끄기·실행 기록, 차트 분석 |
+| 파생 | 🔓 `GET /derivatives`, 🔓 `/derivatives/options/flow`, 🔓 `/derivatives/futures/chart`, 🔓 `/derivatives/index/today`, `GET /derivatives/account`, `POST /derivatives/positions`, `POST /derivatives/positions/{id}/close` | ETF·선물·옵션 시세, 지수 당일 흐름, 포지션 진입·청산 |
+| 탭 베팅 | `GET /tap/{code}`, `POST /tap/bets` | 격자 배당표, 베팅 |
+| 전광판 | 🔓 `GET /billboard`, `GET /billboard/mine`, `POST /billboard`, `POST /billboard/{id}/report` | 문구 목록·구매·신고 |
+| 대출 | `GET /loan`, `POST /loan/repay` (`POST /loan/borrow`는 신규 대출 중단으로 거절) | 기존 대출 현황·상환 |
+| 공지·신고 | 🔓 `GET /content`, `POST /reports` | 관리자 공지, 신고 접수 |
+| OpenAPI 키 | 🔓 `GET /openapi/openapi.json`, `GET·POST /openapi/keys`, `DELETE /openapi/keys/{id}` | 명세, 키 발급·목록·폐기 |
+| 관리자 | `/admin/**`, `GET /market-metrics` | 회원·주문·정산·종목·런타임·공지·미션·시즌·프로모션·전광판·감사 기록·의심 거래, 시장 지표. ADMIN 권한 필요 |
+| 기타 | 🔓 `GET /han-river-temperature` | 한강(선유) 수온을 공개 사이트에서 30분마다 읽어 둔 값. 지금은 웹·앱 화면에서 쓰지 않습니다 |
+
+실시간 데이터는 REST가 아니라 WebSocket `/ws/stream`(웹·앱 공용, 구독형)과 `/ws/market`으로 받습니다. 자세한 메시지 구조는 [실시간 구조](docs/realtime-architecture.md)에 있습니다.
+
+---
+
 ## 로컬 실행
 
 백엔드(8081)와 웹(5180)은 **동시에 실행해야 합니다.** 웹은 화면만 담당하고 시세·주문·로그인·잔고는 모두 백엔드 API에서 가져오므로, 둘 중 하나만 켜면 화면이 비거나 요청이 실패합니다. 아래 2번과 3번을 터미널 두 개에 나란히 띄워 두세요.
@@ -595,7 +632,7 @@ npm start
 | 웹             | `VITE_FIREBASE_MEASUREMENT_ID`                                                                                                                                                | GA4 측정 ID. 운영 빌드에서 값이 있을 때만 수집        |
 | 웹             | `VITE_FIREBASE_EMULATOR`                                                                                                                                                      | E2E에서 Firebase Auth 에뮬레이터 사용                 |
 | 백엔드         | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`                                                                                                                                        | MySQL 연결                                            |
-| 백엔드         | `GAMESTOCK_DB_POOL_SIZE`, `GAMESTOCK_DB_BATCH_ATTEMPTS`, `GAMESTOCK_SCHEMA_MIGRATION_LOCK_TIMEOUT_SECONDS`                                                                    | DB 연결 풀 크기(기본 10), 배치 저장 재시도, 마이그레이션 잠금 대기 |
+| 백엔드         | `GAMESTOCK_DB_POOL_SIZE`, `GAMESTOCK_DB_BATCH_ATTEMPTS`, `GAMESTOCK_SCHEMA_MIGRATION_LOCK_TIMEOUT_SECONDS`                                                                    | DB 연결 풀 크기(기본 10), 배치 저장 재시도(기본 4회), 마이그레이션 잠금 대기(기본 60초) |
 | 백엔드         | `FIREBASE_SERVICE_ACCOUNT_PATH` 또는 `FIREBASE_SERVICE_ACCOUNT_JSON`                                                                                                          | Firebase Admin 자격증명                               |
 | 백엔드         | `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_EMULATOR_HOST`                                                                                                                          | Firebase 프로젝트, 테스트용 Auth 에뮬레이터           |
 | 백엔드         | `GAMESTOCK_CORS_ORIGIN`, `GAMESTOCK_WS_ORIGINS`                                                                                                                               | 허용할 웹 출처                                        |
@@ -607,10 +644,13 @@ npm start
 | 시뮬레이션     | `GAMESTOCK_ACTIVE_BATCH_MS`                                                                                                                                                   | 활성 모드 매칭 주기(기본 250ms, 최대 250ms)           |
 | 시뮬레이션     | `GAMESTOCK_MARKET_IDLE_AFTER_MS`, `GAMESTOCK_IDLE_REFRESH_MS`, `GAMESTOCK_IDLE_REFRESH_BATCHES`                                                                               | 유휴 전환 시간, 유휴 중 갱신 주기와 배치 수           |
 | 시뮬레이션     | `GAMESTOCK_WS_INTERVAL_MS`                                                                                                                                                    | 시세 방송 주기(기본 100ms)                            |
-| 시뮬레이션     | `GAMESTOCK_SIMULATION_SEED`                                                                                                                                                   | 시뮬레이션 난수 시드                                  |
+| 시뮬레이션     | `GAMESTOCK_SIMULATION_SEED`                                                                                                                                                   | 시뮬레이션 난수 시드(비우면 실행마다 무작위)          |
+| 시뮬레이션     | `GAMESTOCK_ADAPTIVE_ACTIVITY`                                                                                                                                                 | 접속에 따라 활성·유휴 모드 전환(기본 true)            |
+| 시뮬레이션     | `GAMESTOCK_BOT_DETAIL_MINUTES`, `GAMESTOCK_BOT_LEDGER_DETAIL`                                                                                                                 | 봇 초 단위 상세 기록 보관(기본 15분), 봇 상세 원장 저장(기본 false) |
 | 봇 감시        | `GAMESTOCK_BOT_STALL_MS`, `GAMESTOCK_BOT_STALL_RESTART_MS`, `GAMESTOCK_BOT_STALL_RESTART`                                                                                     | 봇 배치 정지 판정(기본 60초), 자동 재시작까지(기본 180초), 재시작 사용 여부(기본 true) |
-| 뉴스           | `GAMESTOCK_NEWS_ENABLED`, `GAMESTOCK_NEWS_REFRESH_MS`, `GAMESTOCK_NEWS_INITIAL_DELAY_MS`                                                                                      | 뉴스 수집 사용 여부와 주기                            |
+| 뉴스           | `GAMESTOCK_NEWS_ENABLED`, `GAMESTOCK_NEWS_REFRESH_MS`, `GAMESTOCK_NEWS_INITIAL_DELAY_MS`                                                                                      | 뉴스 수집 사용 여부와 주기(기본 10분, 첫 수집 30초 뒤) |
 | 뉴스           | `GAMESTOCK_OFFICIAL_NEWS_ENABLED`, `GAMESTOCK_OFFICIAL_NEWS_REFRESH_MS`                                                                                                       | 공식 발표 수집 사용 여부와 주기(기본 1시간)           |
+| 한강 수온      | `GAMESTOCK_HANGANG_ENABLED`, `GAMESTOCK_HANGANG_SITE_URL`, `GAMESTOCK_HANGANG_REFRESH_MS`, `GAMESTOCK_HANGANG_INITIAL_DELAY_MS`                                               | 수온 읽기 사용 여부, 읽을 사이트, 주기(기본 30분), 첫 실행 지연(기본 60초) |
 | 설정 키        | `gamestock.retention.interval-ms`, `gamestock.ledger-check.interval-ms`, `market.order-limit.*`, `gamestock.stop-orders.*`, `gamestock.quant.*`                              | 데이터 정리(2분)·장부 점검(10분) 주기, 주문 속도 제한, 손절·퀀트 설정 |
 | 모바일         | `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_WEB_APP_URL`                                                                                                                         | 네이티브 API 주소, WebView 웹 주소                    |
 | 모바일         | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`                                                                 | 네이티브 Google 로그인                                |
@@ -726,8 +766,13 @@ mvn test "-Dmarket.test.jdbc=jdbc:mysql://127.0.0.1:13367/?useSSL=false&allowPub
 | `Quant*Test`, `Tap*Test`, `Research*Test`                    | 퀀트 컴파일·백테스트, 탭 베팅 배당·판정, 종목토론        |
 | `OfficialNoticeIntegrationTest`                              | 공식 발표 수집·반영                                      |
 | `UserSelfDeletionIntegrationTest`, `AdminOperationsIntegrationTest` | 회원 탈퇴, 관리자 조치                            |
+| `AuthServiceTest`                                            | 닉네임 72시간 제한·길이, 한국시간 출석과 중복 지급 방지, 토큰 검증 순서, 프로필 사진 소유 확인, 이용 정지, 체험 계정 판별·`gs_guest` 표식·가입 승격·`requireMember` |
+| `PriceLimitPolicyTest`, `SmallCap*FreezeTest`                | 가격제한폭, 소형주 한계선 근처 동작                      |
+| `News*Test`, `OfficialNoticeServiceTest`                     | 뉴스 관련성·영향 점수, 발췌, 뉴스 가치 반영, 공식 공지 파싱 |
+| `MissionRewardTest`, `TitleServiceTest`, `BillboardServiceTest` | 미션 보상, 칭호 조건, 전광판 구매·신고          |
+| `MarketSocketHandlerTest`, `SubscriptionStreamTest`          | WebSocket 구독과 개인 채널 전송                          |
 
-웹 쪽에서는 `tests/`가 차트 계산·파생 계좌·표시 형식·라우터·주문 중복 방지 키·보안·운영 주소 일치와 **웹·앱 계산 결과 일치**를 검사합니다. `e2e/core-flows.spec.ts`는 데스크톱(Chrome)과 휴대폰(Pixel 7) 화면에서 백엔드 응답을 모킹해 비로그인 열람, 시장가 매수, 429 안내, 지정가 매도 중복 방지, 가격제한폭 밖 차단, 로그인 후 복귀, 오류 경계, 회원 탈퇴 흐름을 확인합니다.
+웹 쪽에서는 `tests/`의 11개 파일이 차트 계산(`chartGeometry`, `liveCandles`)·파생 계좌·표시 형식·라우터·앱 로그인 후 복귀(`mobileReturn`)·주문 중복 방지 키·보안(`security.test.mjs`)·웹 출처(`webOrigin`)·운영 주소 일치(`endpoints`)와 **웹·앱 계산 결과 일치**(`mobile-parity`)를 검사합니다. 백엔드 테스트 클래스는 모두 100개가 넘으며, 위 표는 대표만 골랐습니다. `e2e/core-flows.spec.ts`는 데스크톱(Chrome)과 휴대폰(Pixel 7) 화면에서 백엔드 응답을 모킹해 비로그인 열람, 시장가 매수, 429 안내, 지정가 매도 중복 방지, 가격제한폭 밖 차단, 로그인 후 복귀, 오류 경계, 회원 탈퇴 흐름을 확인합니다.
 
 `MarketSoakTest`, `MarketThroughputTest`, `MarketActivityTest`는 장시간·성능 측정용이라 `-Dmarket.soak=true` 같은 속성을 따로 줘야 실행됩니다. 운영 API 점검 스크립트는 `scripts/test-market-quality.ps1`, DB 정합성 읽기 전용 점검은 `scripts/check-market-invariants.ps1`입니다.
 
@@ -758,6 +803,7 @@ backend/
   src/main/java/.../openapi/     외부 OpenAPI(키·시세·거래·속도 제한)
   src/main/java/.../realtime/    WebSocket 연결·구독·브로드캐스트
   src/main/java/.../config/      CORS·외부 네트워크 작업 실행기
+  src/main/java/.../environment/ 한강 수온 읽기(HanRiverTemperature*)
   src/main/resources/            application.yml, OpenAPI 명세
   src/test/                      단위·통합 테스트
   ops/                           OCI 배포·검증, 기동 검사, 감시기(monitor.py)
@@ -776,7 +822,8 @@ public/                    브랜드·게임 아이콘·캐릭터(슈엔)·프�
 docs/                      설계·검증·운영 문서, legal/ 약관 초안
   audits/anti-slop/        화면 품질 점검 기록
 examples/                  OpenAPI Python 예제
-scripts/                   로컬 실행·시뮬레이션·차트 분석·앱 소스 검사(check-mobile-syntax.mjs)
+scripts/                   로컬 실행(start·stop·run-backend·run-frontend)·시뮬레이션(simulate-chart)·차트 분석·
+                           앱 소스 검사(check-mobile-syntax.mjs)·시장 품질/장부 점검·배포용 zip(export-zip)
 server/index.js            dist/를 서빙하는 정적 Node 서버(npm start)
 e2e/                       Playwright 화면 흐름 테스트(백엔드 응답 모킹)
 tests/                     웹 단위 테스트·웹/앱 계산 동일성 테스트
@@ -802,7 +849,10 @@ endpoints.json             운영 API 주소의 단일 기준
 | 2026-11-26 | 슈엔     | 슈엔 대화창을 일러스트 + 이름표 말상자 + 타이핑 대사로 교체. OJT 안내도 작은 슈엔 대화창으로. 홈 전광판에 슈엔 얼굴과 대사 상시 노출, 회원 문구에는 글쓴이 프로필 사진. 앱도 같은 모양으로 맞춤 |
 | 2026-11-26 | 홈       | 홈에 종목토론 새 글(`GET /api/talk/recent`) 추가. 종목토론 API 문서에도 반영                                                                             |
 | 2026-11-26 | 봇       | 운영 봇 종목토론 글을 커뮤니티 말투로 바꾸고 문구를 3개에서 5개로 늘림                                                                                  |
-| 2026-12-03 | 안정성   | DB 재시작 뒤 멈춘 봇 배치를 감지해 503으로 알리고 자동 재시작하는 `BotStallWatchdog` 추가. 주문·봇 파이프라인의 무한 대기와 스레드 사망 방어            |
+| 2026-12-03 | 안정성   | DB 재시작 뒤 멈춘 봇 배치를 감지해 503으로 알리고 자동 재시작하는 `BotStallWatchdog` 추가. 주문·봇 파이프라인의 무한 대기와 스레드 사망 방어. 마지막 성공 시각이 0인 경우를 "아직 성공 없음"과 구분 |
+| 2026-12-03 | 정리     | 어디서도 참조하지 않던 루트 파일(`.zcodeignore`, `SNStock.png`, `SNStockDark.png`, `favicon.png`) 삭제                                                    |
+| 2026-12-03 | 체험     | 모바일 앱 로그인 시트에 **로그인 없이 바로 체험하기** 추가. 체험 중 가입하면 익명 계정에 가입 수단을 붙여 기록 유지, 사원 발령 뒤 정식 입사 서류 창, 설정 탭의 "가입하고 이어가기"·"체험 끝내기", WebView 토큰의 `gs_guest` 표식 |
+| 2026-12-04 | 문서     | README에 REST API 요약, 약관 경로, 닉네임·정지 규칙, 빠졌던 환경변수와 테스트를 보강                                                                     |
 
 ---
 
@@ -817,6 +867,7 @@ endpoints.json             운영 API 주소의 단일 기준
 - 주간 순위는 같은 직급 회원끼리 겨루므로, 그 직급에 순위 대상(주 2거래일 이상)이 한 명뿐이면 지수보다 더 벌기만 해도 포인트를 받습니다. 사람이 적은 직급일수록 승진이 순위보다는 지수 대비 성과에 가까워집니다.
 - 봇 감시기는 봇 배치가 멈춘 경우만 잡습니다. 사람 주문만 막히고 봇 배치는 도는 경우는 주문 결과 시한(120초)으로 실패를 돌려줄 뿐, 프로세스를 다시 띄우지는 않습니다.
 - 커리어 설계 문서의 라이프 축(부동산 등)은 아직 구현하지 않았습니다.
+- 백엔드에는 가격 알림(`/api/price-alerts`), 종목 태그(`/api/stocks/{code}/tags`), 예전 종목 댓글(`/api/stocks/{code}/comments`), 한강 수온(`/api/han-river-temperature`) API가 남아 있지만 지금 웹·앱 화면에서는 쓰지 않습니다.
 
 ---
 
