@@ -104,5 +104,5 @@ if __name__ == "__main__":
     parser.add_argument("--base-url", default="http://localhost:8081")
     parser.add_argument("command", choices=("quotes", "options", "account"), default="quotes", nargs="?")
     args = parser.parse_args()
-    client = SyuenClient(args.base_url, os.environ.get("GAMESTOCK_API_KEY"))
+    client = SyuenClient(args.base_url, os.environ.get("SYUEN_API_KEY") or os.environ.get("GAMESTOCK_API_KEY"))
     print(json.dumps(getattr(client, args.command)(), ensure_ascii=False, indent=2))

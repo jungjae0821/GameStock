@@ -25,8 +25,8 @@ let firebaseAuth;
 try { firebaseAuth = initializeAuth(firebaseApp, { persistence: getReactNativePersistence(AsyncStorage) }); }
 catch { firebaseAuth = getAuth(firebaseApp); }
 
-const MOBILE_AUTH_STATE_KEY = 'gamestock-mobile-auth-state';
-const MOBILE_AUTH_VERIFIER_KEY = 'gamestock-mobile-auth-verifier';
+const MOBILE_AUTH_STATE_KEY = 'syuen-mobile-auth-state';
+const MOBILE_AUTH_VERIFIER_KEY = 'syuen-mobile-auth-verifier';
 
 /**
  * PKCE(RFC 7636 S256). 로그인 코드는 딥링크로 돌아오므로 같은 스킴을 등록한 다른 앱이 가로챌 수 있다.
@@ -112,7 +112,7 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
   const pendingState = useRef(null);
   const pendingVerifier = useRef(null);
   const handledCodes = useRef(new Set());
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'gamestock', path: 'auth/callback' });
+  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'syuen', path: 'auth/callback' });
   const webTokenRef = useRef(onWebToken);
   webTokenRef.current = onWebToken;
 
@@ -201,7 +201,8 @@ export function AuthProvider({ children, onWebToken, onWebSignOut }) {
     let callback;
     try { callback = new URL(url); } catch { return; }
     const code = callback.searchParams.get('code');
-    if (!['gamestock:', 'exp:'].includes(callback.protocol) || !code || handledCodes.current.has(code)) return;
+    // gamestock://은 이름을 바꾸기 전에 시작한 로그인이 돌아오는 경우를 위해 남겨 둔다.
+    if (!['syuen:', 'gamestock:', 'exp:'].includes(callback.protocol) || !code || handledCodes.current.has(code)) return;
     const expected = pendingState.current || await AsyncStorage.getItem(MOBILE_AUTH_STATE_KEY);
     const verifier = pendingVerifier.current || await AsyncStorage.getItem(MOBILE_AUTH_VERIFIER_KEY);
     if (!expected || handledCodes.current.has(code)) return;

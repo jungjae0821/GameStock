@@ -13,17 +13,17 @@ export function NxApiDocsPage() {
   -H "Authorization: Bearer $FIREBASE_ID_TOKEN"`;
 
   const orderCurl = `curl --fail-with-body "${BASE}/api/openapi/v1/orders" \\
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \\
+  -H "Authorization: Bearer $SYUEN_API_KEY" \\
   -H "Idempotency-Key: stock-buy-001" \\
   -H "Content-Type: application/json" \\
   -d '{"product":"STOCK","symbol":"GI","side":"BUY","quantity":1,"orderType":"MARKET"}'`;
 
   const cancelCurl = `curl --fail-with-body -X DELETE "${BASE}/api/openapi/v1/orders/123" \\
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \\
+  -H "Authorization: Bearer $SYUEN_API_KEY" \\
   -H "Idempotency-Key: cancel-unique-001"`;
 
   const closeCurl = `curl --fail-with-body "${BASE}/api/openapi/v1/positions/123/close" \\
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \\
+  -H "Authorization: Bearer $SYUEN_API_KEY" \\
   -H "Idempotency-Key: close-unique-001" \\
   -H "Content-Type: application/json" \\
   -d '{"quantity":1}'`;

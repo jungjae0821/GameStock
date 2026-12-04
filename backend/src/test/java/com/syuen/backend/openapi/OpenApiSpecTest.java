@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class OpenApiSpecTest {
     private final ObjectMapper json = new ObjectMapper();
     private JsonNode specification() throws Exception {
-        try (var input = getClass().getResourceAsStream("/openapi/gamestock-v1.json")) {
+        try (var input = getClass().getResourceAsStream("/openapi/syuen-v1.json")) {
             assertNotNull(input);
             return json.readTree(input);
         }

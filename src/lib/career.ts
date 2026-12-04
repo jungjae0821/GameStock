@@ -131,7 +131,7 @@ function start(): void {
     refreshTimer = window.setInterval(() => { if (document.visibilityState === "visible") void load(current); }, 60_000);
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.uid) void load(session); });
-  window.addEventListener("gamestock:career", () => { if (state.uid) void load(session, true); });
+  window.addEventListener("syuen:career", () => { if (state.uid) void load(session, true); });
 }
 
 function subscribe(listener: () => void): () => void {

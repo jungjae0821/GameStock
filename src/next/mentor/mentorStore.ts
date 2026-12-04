@@ -5,7 +5,7 @@
 
 export type MentorMemory = { intro?: boolean; lastEventAt?: string | null; desks?: string[] };
 
-const KEY = (uid: string) => `gamestock-mentor:${uid}`;
+const KEY = (uid: string) => `syuen-mentor:${uid}`;
 const session = new Map<string, MentorMemory>();
 
 export function readMentor(uid: string): MentorMemory {

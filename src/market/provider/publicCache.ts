@@ -2,7 +2,7 @@ import type { BackendEvent, BackendMarketStatus, BackendStock } from "./backendM
 
 /* 새로고침 때 백엔드 응답을 기다리며 로딩 화면만 보이지 않도록, 마지막 공개 시세를
    브라우저에 남겨 두고 먼저 그린다. 오래된 값은 시세가 크게 달라 보일 수 있어 쓰지 않는다. */
-const PUBLIC_CACHE_KEY = "gamestock:public-market";
+const PUBLIC_CACHE_KEY = "syuen:public-market";
 const PUBLIC_CACHE_MAX_AGE_MS = 30 * 60_000;
 export type PublicMarketCache = { savedAt: number; stocks: BackendStock[]; events: BackendEvent[]; market: BackendMarketStatus };
 

@@ -24,7 +24,7 @@ public class OpenApiKeyController {
     }
 
     @GetMapping(value = "/openapi.json", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Resource specification() { return new ClassPathResource("openapi/gamestock-v1.json"); }
+    public Resource specification() { return new ClassPathResource("openapi/syuen-v1.json"); }
 
     @PostMapping("/keys")
     @ResponseStatus(HttpStatus.CREATED)

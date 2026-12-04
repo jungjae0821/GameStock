@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useSiteNotices, type SiteNoticeItem } from "../notice";
 import { navigate } from "../router";
 
-const SEEN_KEY = "gamestock-site-notice-seen";
+const SEEN_KEY = "syuen-site-notice-seen";
 
 /** 확인한 공지 열쇠들. 예전에 한 창으로 묶어 저장한 값("1:t,2:t")도 그대로 읽힌다. */
 function readSeen(): string[] {
@@ -11,7 +11,7 @@ function readSeen(): string[] {
   catch { return []; }
 }
 
-const FIRST_VISIT_KEY = "gamestock-first-visit";
+const FIRST_VISIT_KEY = "syuen-first-visit";
 
 /**
  * 이 브라우저로 처음 들어온 시각. 공지를 하나라도 확인한 기존 방문자는 0(모든 공지 대상)으로 둔다.

@@ -4,8 +4,8 @@
 
 - 명세: `GET /api/openapi/openapi.json` — OpenAPI 3.0.3, Postman 등에서 가져올 수 있습니다.
 - 웹 문서: `/api-docs` — 상단 메뉴의 **API**에서 같은 내용을 복사 버튼과 함께 볼 수 있습니다.
-- 명세 원본: [gamestock-v1.json](../backend/src/main/resources/openapi/gamestock-v1.json)
-- Python 3.10+ 예제: [gamestock_openapi.py](../examples/gamestock_openapi.py), 추가 패키지 없음
+- 명세 원본: [syuen-v1.json](../backend/src/main/resources/openapi/syuen-v1.json)
+- Python 3.10+ 예제: [syuen_openapi.py](../examples/syuen_openapi.py), 추가 패키지 없음
 - 이 기능은 백엔드 배포 후 제공됩니다. 새 테이블은 기존 시작 시 마이그레이션으로 생성됩니다.
 
 ## 인증과 키 관리
@@ -19,11 +19,11 @@
 직접 HTTP로 키를 관리하는 경우의 Fish 예제:
 
 ```fish
-set -gx GAMESTOCK_API_URL http://localhost:8081
-set -gx GAMESTOCK_FIREBASE_TOKEN '로그인한 사용자의 Firebase ID 토큰'
+set -gx SYUEN_API_URL http://localhost:8081
+set -gx SYUEN_FIREBASE_TOKEN '로그인한 사용자의 Firebase ID 토큰'
 
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/keys" \
-  -H "Authorization: Bearer $GAMESTOCK_FIREBASE_TOKEN" \
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/keys" \
+  -H "Authorization: Bearer $SYUEN_FIREBASE_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"name":"my-bot","permission":"TRADE","expiresInDays":30}'
 ```
@@ -31,15 +31,15 @@ curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/keys" \
 응답의 `token`을 저장하고 이후 요청의 `Authorization: Bearer <token>`에 넣습니다. 원문은 발급 응답에서 한 번만 제공하며, 서버에는 SHA-256 해시를 저장합니다. 기본 만기는 90일, 지정 가능 범위는 1~365일입니다. 계정당 활성 키는 최대 10개입니다.
 
 ```fish
-set -gx GAMESTOCK_API_KEY '발급 응답의 token'
+set -gx SYUEN_API_KEY '발급 응답의 token'
 
 # 키 목록: 원문 없이 id·이름·접두사·권한·만기·폐기 시각
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/keys" \
-  -H "Authorization: Bearer $GAMESTOCK_FIREBASE_TOKEN"
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/keys" \
+  -H "Authorization: Bearer $SYUEN_FIREBASE_TOKEN"
 
 # 본인 키 폐기: key-id를 목록의 id로 교체
-curl --fail-with-body -X DELETE "$GAMESTOCK_API_URL/api/openapi/keys/key-id" \
-  -H "Authorization: Bearer $GAMESTOCK_FIREBASE_TOKEN"
+curl --fail-with-body -X DELETE "$SYUEN_API_URL/api/openapi/keys/key-id" \
+  -H "Authorization: Bearer $SYUEN_FIREBASE_TOKEN"
 ```
 
 키 목록은 활성 키 우선으로 최대 100개를 반환합니다. 정지된 계정도 키 목록 조회와 폐기는 가능합니다. 정지 중에는 API 키를 통한 개인 기능을 사용할 수 없고, 관리자 계정은 거래할 수 없습니다. 키 폐기·만료·거래 권한은 큐에 들어간 주문의 실행 직전에도 재확인합니다. 이미 실행 중인 주문은 완료될 수 있습니다. 원격 서버에는 HTTPS를 사용하고 키를 URL이나 소스 저장소에 넣지 마세요.
@@ -62,9 +62,9 @@ curl --fail-with-body -X DELETE "$GAMESTOCK_API_URL/api/openapi/keys/key-id" \
 종목 코드는 대문자입니다. 차트 기간은 `1h`, `6h`, `12h`, `1d`, `3d`, `1w`, `2w`, `1m`, `1y`, 각각의 봉 간격은 1분·5분·10분·30분·1시간·2시간·6시간·1일·1주입니다. 차트의 기존 `volume` 필드는 가격 표본·집계 건수이며 거래 주식 수가 아닙니다.
 
 ```fish
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/quotes"
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/stocks/GI/orderbook"
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/options?cycleId=1H&type=PUT"
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/v1/quotes"
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/v1/stocks/GI/orderbook"
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/v1/options?cycleId=1H&type=PUT"
 ```
 
 주식은 기존 공개 캐시를 공유하고, 파생 스냅샷은 최대 1초 동안 공유합니다. 시세는 체결 가격을 보장하지 않으며 주문 시 서버가 다시 계산합니다. ETF·선물의 `series`는 서버 메모리의 최근 표본으로, 시각이 붙은 OHLC 이력이 아닙니다. 옵션 회차는 `10M`(10분), `1H`(1시간), `SUN`(일요일 18:00 한국시간)입니다.
@@ -87,8 +87,8 @@ curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/options?cycleId=1H&type
 주식 시장가 매수:
 
 ```fish
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/orders" \
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/v1/orders" \
+  -H "Authorization: Bearer $SYUEN_API_KEY" \
   -H 'Idempotency-Key: stock-buy-unique-001' \
   -H 'Content-Type: application/json' \
   -d '{"product":"STOCK","symbol":"GI","side":"BUY","quantity":1,"orderType":"MARKET"}'
@@ -153,16 +153,16 @@ curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/orders" \
 주식 미체결 취소(`TRADE` 키):
 
 ```fish
-curl --fail-with-body -X DELETE "$GAMESTOCK_API_URL/api/openapi/v1/orders/123" \
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \
+curl --fail-with-body -X DELETE "$SYUEN_API_URL/api/openapi/v1/orders/123" \
+  -H "Authorization: Bearer $SYUEN_API_KEY" \
   -H 'Idempotency-Key: cancel-unique-001'
 ```
 
 ETF·선물·옵션 부분/전량 청산(`TRADE` 키):
 
 ```fish
-curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/positions/123/close" \
-  -H "Authorization: Bearer $GAMESTOCK_API_KEY" \
+curl --fail-with-body "$SYUEN_API_URL/api/openapi/v1/positions/123/close" \
+  -H "Authorization: Bearer $SYUEN_API_KEY" \
   -H 'Idempotency-Key: close-unique-001' \
   -H 'Content-Type: application/json' \
   -d '{"quantity":1}'
@@ -200,8 +200,8 @@ curl --fail-with-body "$GAMESTOCK_API_URL/api/openapi/v1/positions/123/close" \
 명령줄 예제는 데이터만 조회합니다. 환경변수는 실행 프로세스에서 읽으며 `.env` 파일을 읽지 않습니다.
 
 ```fish
-python3 examples/gamestock_openapi.py --base-url "$GAMESTOCK_API_URL" quotes
-python3 examples/gamestock_openapi.py --base-url "$GAMESTOCK_API_URL" account
+python3 examples/syuen_openapi.py --base-url "$SYUEN_API_URL" quotes
+python3 examples/syuen_openapi.py --base-url "$SYUEN_API_URL" account
 ```
 
 프로그램에서 주문을 명시적으로 호출할 수 있습니다.
@@ -209,9 +209,9 @@ python3 examples/gamestock_openapi.py --base-url "$GAMESTOCK_API_URL" account
 ```python
 import os
 import uuid
-from examples.gamestock_openapi import SyuenClient
+from examples.syuen_openapi import SyuenClient
 
-api = SyuenClient(os.environ["GAMESTOCK_API_URL"], os.environ["GAMESTOCK_API_KEY"])
+api = SyuenClient(os.environ["SYUEN_API_URL"], os.environ["SYUEN_API_KEY"])
 order = {"product": "ETF", "symbol": "ETFIDX", "side": "BUY", "quantity": 1}
 request_id = str(uuid.uuid4())
 # 이 request_id와 order를 먼저 영구 저장한 다음 전송하세요.

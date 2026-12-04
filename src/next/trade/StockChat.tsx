@@ -14,7 +14,7 @@ const REFRESH_MS = 30_000;
 const CATCH_UP_PAGES = 5;
 
 /* 보낸 메시지의 authorId를 기억해 내 메시지를 알아본다. 프로필 응답에는 사용자 ID가 없다. */
-const authorKey = (uid: string) => `gamestock.chat.author.${uid}`;
+const authorKey = (uid: string) => `syuen.chat.author.${uid}`;
 function readAuthor(uid: string | null): number | null {
   if (!uid) return null;
   try { const value = Number(window.localStorage.getItem(authorKey(uid))); return Number.isFinite(value) && value > 0 ? value : null; } catch { return null; }

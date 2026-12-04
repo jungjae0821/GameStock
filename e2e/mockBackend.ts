@@ -47,8 +47,8 @@ function idToken() {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${encode({ alg: "none", typ: "JWT" })}.${encode({
-    iss: "https://securetoken.google.com/gamestock-e2e",
-    aud: "gamestock-e2e",
+    iss: "https://securetoken.google.com/syuen-e2e",
+    aud: "syuen-e2e",
     auth_time: now,
     user_id: TEST_USER.uid,
     sub: TEST_USER.uid,

@@ -1,6 +1,6 @@
 spring:
   application:
-    name: gamestock-backend
+    name: syuen-backend
   task:
     scheduling:
       # 4개 매칭 그룹과 뉴스·유동성·보호장치 작업을 함께 실행한다.

@@ -5,7 +5,7 @@
     "buildCommand": "cd backend && mvn -DskipTests clean package"
   },
   "deploy": {
-    "startCommand": "java -jar backend/target/gamestock-backend-0.1.0.jar",
+    "startCommand": "java -jar backend/target/syuen-backend-0.1.0.jar",
     "healthcheckPath": "/api/health",
     "restartPolicyType": "ON_FAILURE"
   }

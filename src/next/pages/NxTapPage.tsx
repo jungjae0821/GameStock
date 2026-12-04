@@ -126,8 +126,8 @@ export function NxTapPage({ code: routeCode }: { code: string | null }) {
       if (detail?.bets?.length) mergeBets(detail.bets, false);
       if (typeof detail?.walletCash === "number") setWallet(detail.walletCash);
     };
-    window.addEventListener("gamestock:tap", onTap);
-    return () => window.removeEventListener("gamestock:tap", onTap);
+    window.addEventListener("syuen:tap", onTap);
+    return () => window.removeEventListener("syuen:tap", onTap);
   }, [mergeBets]);
 
   useEffect(() => {

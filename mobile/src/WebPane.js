@@ -2,14 +2,15 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react
 import { Linking, StyleSheet, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredItem } from './legacyStorage';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WEB_APP_URL } from './config';
 import { THEME_KEY, useTheme } from './theme';
 import { authInjection, isTrustedAppUrl, navigationTarget } from './web-origin';
 
-const PRICE_ALERT_PERMISSION_KEY = 'gamestock-price-alert-permission-asked';
-const SIGN_OUT_FLAG = 'gamestock-native-signout';
+const PRICE_ALERT_PERMISSION_KEY = 'syuen-price-alert-permission-asked';
+const SIGN_OUT_FLAG = 'syuen-native-signout';
 
 const withShell = path => `${path}${path.includes('?') ? '&' : '?'}app-shell=1`;
 
@@ -67,7 +68,7 @@ export const WebPane = forwardRef(function WebPane({ visible, initialPath, schem
     if (sentScheme.current === scheme) return;
     sentScheme.current = scheme;
     if (!ready.current) return;
-    inject(`try { localStorage.setItem('${THEME_KEY}', '${scheme}'); } catch (error) {} window.dispatchEvent(new CustomEvent('gamestock-native-theme', { detail: '${scheme}' }))`);
+    inject(`try { localStorage.setItem('${THEME_KEY}', '${scheme}'); } catch (error) {} window.dispatchEvent(new CustomEvent('syuen-native-theme', { detail: '${scheme}' }))`);
   }, [scheme]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useImperativeHandle(ref, () => ({
@@ -105,7 +106,7 @@ export const WebPane = forwardRef(function WebPane({ visible, initialPath, schem
     if (message?.type === 'PRICE_ALERT_ADDED') {
       void (async () => {
         try {
-          if (await AsyncStorage.getItem(PRICE_ALERT_PERMISSION_KEY) === '1') return;
+          if (await getStoredItem(PRICE_ALERT_PERMISSION_KEY) === '1') return;
           await AsyncStorage.setItem(PRICE_ALERT_PERMISSION_KEY, '1');
           await Notifications.requestPermissionsAsync();
         } catch {
@@ -151,7 +152,7 @@ export const WebPane = forwardRef(function WebPane({ visible, initialPath, schem
         onLoadEnd={() => {
           ready.current = true;
           // 불러오는 사이에 밝기를 바꿨을 수 있어 끝날 때 한 번 더 맞춘다.
-          inject(`window.dispatchEvent(new CustomEvent('gamestock-native-theme', { detail: '${sentScheme.current}' }))`);
+          inject(`window.dispatchEvent(new CustomEvent('syuen-native-theme', { detail: '${sentScheme.current}' }))`);
           if (pendingPath.current) {
             const path = pendingPath.current;
             pendingPath.current = null;

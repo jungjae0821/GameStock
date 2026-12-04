@@ -8,7 +8,7 @@ import { INDICATOR_TYPES, MAX_INDICATORS } from "../next/trade/IndicatorMenu";
  * 값은 차트가 이미 가진 봉(실시간 봉 포함)으로 계산해 마지막 봉과 함께 움직인다.
  */
 
-const STORAGE_KEY = "gamestock.indicators";
+const STORAGE_KEY = "syuen.indicators";
 const DEFAULTS: IndicatorSpec[] = [
   { id: "sma5", type: "SMA", period: 5 },
   { id: "ema20", type: "EMA", period: 20 },

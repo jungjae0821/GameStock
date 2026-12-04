@@ -90,7 +90,7 @@ export function HomeFandoms() {
     <section className="nx-panel nx-home-fandoms" aria-labelledby="nx-home-fandom-title">
       <header className="nx-panel-head">
         <h2 id="nx-home-fandom-title" className="nx-panel-title">팬덤 대항전</h2>
-        <Link to="/ranking" className="nx-more" onClick={() => { try { localStorage.setItem("gamestock-ranking-tab", "fandom"); } catch { /* 탭 기억은 선택 */ } }}>전체 순위</Link>
+        <Link to="/ranking" className="nx-more" onClick={() => { try { localStorage.setItem("syuen-ranking-tab", "fandom"); } catch { /* 탭 기억은 선택 */ } }}>전체 순위</Link>
       </header>
       {state === "loading" ? (
         <div className="nx-skeleton" aria-label="팬덤 순위를 불러오는 중"><span /><span /><span /></div>
@@ -119,15 +119,15 @@ export function HomeFandoms() {
 /** 주문이 체결된 직후, 그 주문 앞뒤로 가격이 얼마나 움직였는지. 주문 티켓이 부른다. */
 export function announceOrderImpact(code: string, before: number, after: number, side: "buy" | "sell") {
   if (!before || !after || before === after) return;
-  window.dispatchEvent(new CustomEvent("gamestock:order-impact", { detail: { code, before, after, side } }));
+  window.dispatchEvent(new CustomEvent("syuen:order-impact", { detail: { code, before, after, side } }));
 }
 
 export function OrderImpactToast() {
   const [impact, setImpact] = useState<{ code: string; before: number; after: number; side: "buy" | "sell" } | null>(null);
   useEffect(() => {
     const show = (event: Event) => setImpact((event as CustomEvent).detail);
-    window.addEventListener("gamestock:order-impact", show);
-    return () => window.removeEventListener("gamestock:order-impact", show);
+    window.addEventListener("syuen:order-impact", show);
+    return () => window.removeEventListener("syuen:order-impact", show);
   }, []);
   useEffect(() => {
     if (!impact) return;

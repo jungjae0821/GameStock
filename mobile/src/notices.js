@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredItem } from './legacyStorage';
 import { api } from './market';
 
 /*
  * 웹 src/notice.ts와 같은 공지 규칙. 공지는 관리자 화면(공지 탭)에서 쓰고 /api/content로 받는다.
  * 한 번 들어올 때 아직 확인하지 않은 가장 최근 공지 하나만 띄운다. 공지를 고치면 열쇠가 바뀌어 다시 보인다.
  */
-const SEEN_KEY = 'gamestock-site-notice-seen';
-const CIRCUIT_HIDE_KEY = 'gamestock-circuit-level3-hide-until';
+const SEEN_KEY = 'syuen-site-notice-seen';
+const CIRCUIT_HIDE_KEY = 'syuen-circuit-level3-hide-until';
 
 // 콘텐츠 API에 닿지 못할 때만 보여 주는 공지. API가 빈 목록을 주면 공지가 없다는 뜻이라 이것도 띄우지 않는다.
 const FALLBACK_NOTICES = [
@@ -36,7 +37,7 @@ function noticeItem(row) {
 }
 
 const readSeen = async () => {
-  try { return ((await AsyncStorage.getItem(SEEN_KEY)) ?? '').split(',').filter(Boolean); } catch { return []; }
+  try { return ((await getStoredItem(SEEN_KEY)) ?? '').split(',').filter(Boolean); } catch { return []; }
 };
 
 /** 이번에 띄울 공지 하나와 확인 처리. 공지를 다 읽기 전과 띄울 공지가 없을 때 notice는 null. */
@@ -76,7 +77,7 @@ export function useCircuitNotice(restriction) {
   const [hiddenUntil, setHiddenUntil] = useState(null);
   const [, setVersion] = useState(0);
   useEffect(() => {
-    AsyncStorage.getItem(CIRCUIT_HIDE_KEY).then(value => setHiddenUntil(Number(value) || 0)).catch(() => setHiddenUntil(0));
+    getStoredItem(CIRCUIT_HIDE_KEY).then(value => setHiddenUntil(Number(value) || 0)).catch(() => setHiddenUntil(0));
   }, []);
   useEffect(() => {
     if (!hiddenUntil || hiddenUntil <= Date.now()) return undefined;

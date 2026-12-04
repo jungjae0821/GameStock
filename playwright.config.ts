@@ -38,7 +38,7 @@ export default defineConfig({
       VITE_FIREBASE_EMULATOR: "true",
       VITE_FIREBASE_API_KEY: "e2e-api-key",
       VITE_FIREBASE_AUTH_DOMAIN: "e2e.firebaseapp.com",
-      VITE_FIREBASE_PROJECT_ID: "gamestock-e2e",
+      VITE_FIREBASE_PROJECT_ID: "syuen-e2e",
       VITE_FIREBASE_APP_ID: "1:000000000000:web:e2e",
     },
   },

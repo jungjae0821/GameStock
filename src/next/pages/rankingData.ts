@@ -45,10 +45,10 @@ export type WeeklyRanking = {
 
 export type RankingTab = "total" | "wealth" | "weekly" | "season" | "fandom";
 
-export const RANKING_CACHE_KEY = "gamestock-ranking-cache";
-export const WEEKLY_RANKING_CACHE_KEY = "gamestock-weekly-ranking-cache";
-export const WEALTH_RANKING_CACHE_KEY = "gamestock-wealth-ranking-cache";
-export const RANKING_TAB_KEY = "gamestock-ranking-tab";
+export const RANKING_CACHE_KEY = "syuen-ranking-cache";
+export const WEEKLY_RANKING_CACHE_KEY = "syuen-weekly-ranking-cache";
+export const WEALTH_RANKING_CACHE_KEY = "syuen-wealth-ranking-cache";
+export const RANKING_TAB_KEY = "syuen-ranking-tab";
 
 function readCache<T>(key: string, valid: (value: unknown) => boolean): T | null {
   try {
