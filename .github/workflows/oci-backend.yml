@@ -52,16 +52,8 @@ jobs:
             setup-java-${{ runner.os }}-
 
       - name: Prefetch Maven dependencies with retries
-        working-directory: backend
-        run: |
-          for attempt in 1 2 3; do
-            if mvn --batch-mode --no-transfer-progress -U dependency:go-offline; then
-              exit 0
-            fi
-            echo "::warning::Maven 의존성 받기 실패 ($attempt/3)"
-            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
-          done
-          echo '::warning::미리 받기는 실패했어요. 빌드 단계에서 한 번 더 시도합니다.'
+        # Maven Central이 429로 막히면 Google 미러로 바꿔 받는다. 설정은 빌드 단계까지 이어진다.
+        run: bash backend/ops/maven-prefetch.sh
 
       - name: Test deployment validation and rollback
         run: python3 backend/ops/test-deploy-oci.py
