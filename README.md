@@ -9,7 +9,7 @@
 > 이 문서는 2026-12-04 기준입니다. 문서와 코드가 다르면 코드가 기준입니다.
 
 - 웹: https://gamestock-20994.web.app / https://syuenasset.xyz
-- API: https://gamestock-api.161-33-33-45.sslip.io (상태 확인 `/api/health`, 준비 확인 `/api/health/ready`)
+- API: https://api.syuenasset.xyz (상태 확인 `/api/health`, 준비 확인 `/api/health/ready`)
 - 모바일: Expo(React Native) 앱, Android·iOS 대상
 - 외부 프로그램용 OpenAPI: 웹 상단 **API** 메뉴(`/api-docs`)
 
