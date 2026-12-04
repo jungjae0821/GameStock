@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "GameStock Community and Quant API",
+    "title": "Syuen Community and Quant API",
     "version": "1.0.0",
     "description": "Backend-only v1. See research-backend.md for cursor ordering, language grammar, live execution policy, and backtest limitations."
   },

@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "GameStock Trading OpenAPI",
+    "title": "Syuen Trading OpenAPI",
     "version": "1.0.0",
-    "description": "GameStock 모의 주식·ETF·선물·옵션 시세와 주문 API. 시세는 공개, 계좌 조회는 READ/TRADE 키, 주문은 TRADE 키가 필요합니다. API 키 관리에는 기존 Firebase ID 토큰을 사용합니다. 실제 화폐를 취급하지 않습니다. 서버 인스턴스별 IP 120회/분, 계정 120회/분 및 거래 30회/분 제한. 기존 시장의 주문·가격제한·정지 규칙도 적용됩니다."
+    "description": "슈엔증권 모의 주식·ETF·선물·옵션 시세와 주문 API. 시세는 공개, 계좌 조회는 READ/TRADE 키, 주문은 TRADE 키가 필요합니다. API 키 관리에는 기존 Firebase ID 토큰을 사용합니다. 실제 화폐를 취급하지 않습니다. 서버 인스턴스별 IP 120회/분, 계정 120회/분 및 거래 30회/분 제한. 기존 시장의 주문·가격제한·정지 규칙도 적용됩니다."
   },
   "servers": [
     {

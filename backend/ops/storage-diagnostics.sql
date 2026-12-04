@@ -1,4 +1,4 @@
--- Read-only diagnostics. Select the GameStock database before running.
+-- Read-only diagnostics. Select the Syuen database before running.
 -- Compare these estimates with the Railway MySQL volume's usage and limit.
 -- The table named by ERROR 1114 may only be the next table that tried to grow.
 

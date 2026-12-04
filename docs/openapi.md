@@ -1,6 +1,6 @@
-# GameStock OpenAPI v1
+# 슈엔증권 OpenAPI v1
 
-외부 프로그램에서 GameStock의 모의 주식·ETF·선물·옵션 가격을 조회하고 기존 계좌로 거래하는 REST API입니다. 서버 주소 아래 `/api/openapi/v1`을 사용합니다.
+외부 프로그램에서 슈엔증권의 모의 주식·ETF·선물·옵션 가격을 조회하고 기존 계좌로 거래하는 REST API입니다. 서버 주소 아래 `/api/openapi/v1`을 사용합니다.
 
 - 명세: `GET /api/openapi/openapi.json` — OpenAPI 3.0.3, Postman 등에서 가져올 수 있습니다.
 - 웹 문서: `/api-docs` — 상단 메뉴의 **API**에서 같은 내용을 복사 버튼과 함께 볼 수 있습니다.
@@ -209,9 +209,9 @@ python3 examples/gamestock_openapi.py --base-url "$GAMESTOCK_API_URL" account
 ```python
 import os
 import uuid
-from examples.gamestock_openapi import GameStockClient
+from examples.gamestock_openapi import SyuenClient
 
-api = GameStockClient(os.environ["GAMESTOCK_API_URL"], os.environ["GAMESTOCK_API_KEY"])
+api = SyuenClient(os.environ["GAMESTOCK_API_URL"], os.environ["GAMESTOCK_API_KEY"])
 order = {"product": "ETF", "symbol": "ETFIDX", "side": "BUY", "quantity": 1}
 request_id = str(uuid.uuid4())
 # 이 request_id와 order를 먼저 영구 저장한 다음 전송하세요.

@@ -1,4 +1,4 @@
-"""GameStock OpenAPI client; Python 3.10+, standard library only.
+"""Syuen OpenAPI client; Python 3.10+, standard library only.
 
 The command line only reads data. Use the explicit trading methods from your own
 program, persisting a unique request_id before sending each new order. Retries
@@ -28,7 +28,7 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-class GameStockClient:
+class SyuenClient:
     def __init__(self, base_url="http://localhost:8081", api_key=None, timeout=20):
         address = urlsplit(base_url)
         if (address.scheme not in ("http", "https") or not address.netloc or address.username or address.password
@@ -104,5 +104,5 @@ if __name__ == "__main__":
     parser.add_argument("--base-url", default="http://localhost:8081")
     parser.add_argument("command", choices=("quotes", "options", "account"), default="quotes", nargs="?")
     args = parser.parse_args()
-    client = GameStockClient(args.base_url, os.environ.get("GAMESTOCK_API_KEY"))
+    client = SyuenClient(args.base_url, os.environ.get("GAMESTOCK_API_KEY"))
     print(json.dumps(getattr(client, args.command)(), ensure_ascii=False, indent=2))

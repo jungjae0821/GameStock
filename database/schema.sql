@@ -1,4 +1,4 @@
--- MySQL 초기 설정을 마친 뒤 사용할 GameStock 1차 스키마
+-- MySQL 초기 설정을 마친 뒤 사용할 슈엔증권 1차 스키마
 CREATE DATABASE IF NOT EXISTS gamestock CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE gamestock;
 

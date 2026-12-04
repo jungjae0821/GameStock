@@ -1,5 +1,5 @@
 [Unit]
-Description=GameStock OCI production backend
+Description=Syuen OCI production backend
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/etc/gamestock/production.env

@@ -1,5 +1,5 @@
 [Unit]
-Description=GameStock external availability and Discord alerts
+Description=Syuen external availability and Discord alerts
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
