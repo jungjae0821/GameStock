@@ -6,7 +6,7 @@ $processIds = Get-NetTCPConnection -LocalPort $ports -State Listen -ErrorAction 
 
 if ($processIds) {
     $processIds | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
-    Write-Host 'GameStock 서버를 종료했습니다.'
+    Write-Host '슈엔증권 서버를 종료했습니다.'
 } else {
-    Write-Host '실행 중인 GameStock 서버가 없습니다.'
+    Write-Host '실행 중인 슈엔증권 서버가 없습니다.'
 }

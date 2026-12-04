@@ -24,6 +24,6 @@ if (-not (Test-ListeningPort 5180)) {
     ) -WindowStyle Hidden
 }
 
-Write-Host 'GameStock 실행을 시작했습니다.'
+Write-Host '슈엔증권 실행을 시작했습니다.'
 Write-Host '웹 화면: http://localhost:5180'
 Write-Host '이 창을 닫아도 서버는 계속 실행됩니다.'

@@ -1,6 +1,6 @@
 # OCI 운영과 복구
 
-운영 화면은 `https://gamestock-20994.web.app`, API는 `https://gamestock-api.161-33-33-45.sslip.io`를 사용한다. Firebase 인증은 유지한다. 모바일 WebView도 같은 화면을 사용하며 네이티브 인증 API 기본 주소는 `mobile/src/config.js`에 있다. 이미 설치한 앱에 이전 네이티브 주소가 포함돼 있다면 다시 빌드해야 한다.
+운영 화면은 `https://syuenasset.xyz`(Firebase 기본 주소 `https://gamestock-20994.web.app`), API는 `https://api.syuenasset.xyz`를 사용한다. Firebase 인증은 유지한다. 모바일 WebView도 같은 화면을 사용하며 네이티브 인증 API 기본 주소는 `mobile/src/config.js`에 있다. 이미 설치한 앱에 이전 네이티브 주소가 포함돼 있다면 다시 빌드해야 한다.
 
 API 주소는 저장소 루트 `endpoints.json` 한 곳에서 정한다. 웹과 배포 워크플로는 이 파일을 읽는다. 주소를 바꾸면 `npm test`(`tests/endpoints.test.ts`)가 함께 고쳐야 할 곳을 알려 준다. Firebase CSP(`firebase.json`), 외부 감시 대상(`backend/ops/monitor-targets.json`), 앱 기본값(`mobile/src/config.js`), 문서가 여기에 해당한다. 백엔드의 CORS·WebSocket 허용 출처는 웹 주소 기준이라 따로 확인한다.
 
@@ -13,12 +13,12 @@ API 주소는 저장소 루트 `endpoints.json` 한 곳에서 정한다. 웹과 
 - `/etc/gamestock/firebase-admin.json`: Firebase 관리자 자격증명.
 - MySQL `gamestock` 스키마에만 접근하는 `gamestock_app` 계정으로 TLS 연결한다.
 - `/etc/nginx/conf.d/gamestock-https.conf`: HTTPS API 및 `/ws/market`, `/ws/stream` 프록시.
-- 공인 IP가 바뀌면 IP 기반 도메인, 인증서, 워크플로, 웹·모바일 기본 API 주소를 함께 바꾼다.
+- 도메인 DNS는 Cloudflare에서 관리한다. `api.syuenasset.xyz`는 A 레코드로 OCI 공인 IP를 가리키며 프록시는 끈다(DNS only). 공인 IP가 바뀌면 이 A 레코드만 바꾸면 된다. 인증서는 서버의 certbot이 발급·갱신한다.
 
 ```sh
 sudo systemctl status gamestock nginx --no-pager
 sudo journalctl -u gamestock --since '10 minutes ago' --no-pager
-curl -fsS https://gamestock-api.161-33-33-45.sslip.io/api/health
+curl -fsS https://api.syuenasset.xyz/api/health
 sudo systemctl restart gamestock
 ```
 
@@ -35,7 +35,7 @@ sudo systemctl restart gamestock
 `/api/health`는 프로세스 상태를 확인한다. `/api/health/ready`는 실제 DB 쿼리와 현재 매칭 소유권·봇 스케줄러를 확인하며, 복구 중에는 HTTP 503과 `{"status":"recovering"}`을 반환한다. 준비가 되면 HTTP 200과 `{"status":"ready"}`를 반환한다. 외부 점검과 배포 검증에는 준비 상태 경로를 포함한다. 장시간 503이면 소유권 복구 로그와 DB 유지보수 이력을 확인하고, 200이어도 최신 체결 시각이 진행되는지 확인한다.
 
 ```sh
-curl -fsS https://gamestock-api.161-33-33-45.sslip.io/api/health/ready
+curl -fsS https://api.syuenasset.xyz/api/health/ready
 sudo journalctl -u gamestock --since '10 minutes ago' --no-pager | grep 'Matching ownership'
 ```
 

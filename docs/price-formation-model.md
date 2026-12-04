@@ -1,6 +1,6 @@
 # 뉴스·거래 기반 가격 형성 모델
 
-기준: 2026-10-23 백엔드 수정본. GameStock은 게임 뉴스와 주문으로 가상 시장을 만드는 시뮬레이션이다. 아래 수치는 실제 기업 가치나 수익률 예측이 아니다. 기준 구현은 `MarketService`, `MarketConsensusValue`, `PriceMetricService`, `DerivativeService`, `DerivativeBaskets`다.
+기준: 2026-10-23 백엔드 수정본. 슈엔증권은 게임 뉴스와 주문으로 가상 시장을 만드는 시뮬레이션이다. 아래 수치는 실제 기업 가치나 수익률 예측이 아니다. 기준 구현은 `MarketService`, `MarketConsensusValue`, `PriceMetricService`, `DerivativeService`, `DerivativeBaskets`다.
 
 ## 1. 가격의 역할
 

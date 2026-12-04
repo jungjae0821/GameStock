@@ -1,6 +1,6 @@
 # Discord 장애 알림
 
-GameStock 운영 서버와 **다른 Linux 서버**에서 `backend/ops/monitor.py`를 계속 실행한다. 기본 확인 주기는 30초이며 Python 3.9 이상과 systemd 247 이상만 사용한다. 추가 Python 패키지나 DB 계정은 필요하지 않다. 설정 파일은 `backend/ops/monitor-targets.json`이다.
+슈엔증권 운영 서버와 **다른 Linux 서버**에서 `backend/ops/monitor.py`를 계속 실행한다. 기본 확인 주기는 30초이며 Python 3.9 이상과 systemd 247 이상만 사용한다. 추가 Python 패키지나 DB 계정은 필요하지 않다. 설정 파일은 `backend/ops/monitor-targets.json`이다.
 
 | 감시 항목 | 정상 판단 |
 | --- | --- |
@@ -29,7 +29,7 @@ GameStock 운영 서버와 **다른 Linux 서버**에서 `backend/ops/monitor.py
 
 ## 별도 서버에 설치
 
-이 절차는 감시 서버에서 실행한다. GameStock 운영 서버와 DB에는 설치하지 않는다. 저장소 전체 대신 아래 파일만 같은 디렉터리에 복사해도 된다.
+이 절차는 감시 서버에서 실행한다. 슈엔증권 운영 서버와 DB에는 설치하지 않는다. 저장소 전체 대신 아래 파일만 같은 디렉터리에 복사해도 된다.
 
 - `monitor.py`
 - `monitor-targets.json`

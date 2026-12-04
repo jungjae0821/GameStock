@@ -1,4 +1,4 @@
--- GameStock Railway MySQL 8 performance indexes.
+-- Syuen Railway MySQL 8 performance indexes.
 --
 -- The backend creates these indexes idempotently during startup as well.
 -- This file is a manual fallback for an existing Railway database when a

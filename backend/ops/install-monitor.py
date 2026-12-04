@@ -66,7 +66,7 @@ def install():
     subprocess.run(["systemctl", "enable", "gamestock-monitor.service"], check=True)
     subprocess.run(["systemctl", "restart", "gamestock-monitor.service"], check=True)
     subprocess.run(["systemctl", "is-active", "--quiet", "gamestock-monitor.service"], check=True)
-    print("GameStock monitor is active. Discord delivery was confirmed.")
+    print("Syuen monitor is active. Discord delivery was confirmed.")
 
 
 if __name__ == "__main__":

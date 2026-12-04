@@ -4,7 +4,7 @@
 // Metro는 앱 폴더 밖 파일을 읽지 않아 주소를 직접 적는다. 저장소 루트 endpoints.json과 같아야 하며
 // tests/endpoints.test.ts가 이를 검사한다.
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "https://gamestock-api.161-33-33-45.sslip.io";
+  process.env.EXPO_PUBLIC_API_BASE_URL || "https://api.syuenasset.xyz";
 export const MARKET_SOCKET_URL =
   API_BASE_URL.replace(/^http/, "ws") + "/ws/market";
 

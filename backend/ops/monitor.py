@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monitor GameStock from a separate host; uses only the Python standard library."""
+"""Monitor Syuen from a separate host; uses only the Python standard library."""
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -90,7 +90,7 @@ def check_websocket(url, timeout):
         connection.request("GET", parsed.path or "/", headers={
             "Connection": "Upgrade", "Upgrade": "websocket",
             "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": key,
-            "User-Agent": "GameStock-Monitor/1.0",
+            "User-Agent": "Syuen-Monitor/1.0",
         })
         response = connection.getresponse()
         expected = base64.b64encode(hashlib.sha1(
@@ -111,7 +111,7 @@ def check_target(target, timeout):
         if target["type"] == "websocket":
             check_websocket(target["url"], timeout)
             return None
-        request = urllib.request.Request(target["url"], headers={"User-Agent": "GameStock-Monitor/1.0"})
+        request = urllib.request.Request(target["url"], headers={"User-Agent": "Syuen-Monitor/1.0"})
         with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
             if response.status != 200:
                 return "HTTP " + str(response.status)
@@ -173,7 +173,7 @@ def webhook_url(value):
 
 def send_discord(url, content):
     request = urllib.request.Request(url, method="POST", headers={
-        "Content-Type": "application/json", "User-Agent": "GameStock-Monitor/1.0",
+        "Content-Type": "application/json", "User-Agent": "Syuen-Monitor/1.0",
     }, data=json.dumps({"content": content[:1900], "allowed_mentions": {"parse": []}}).encode())
     try:
         with urllib.request.build_opener(NoRedirect).open(request, timeout=8) as response:
@@ -258,15 +258,15 @@ def update_notifications(state, failures, now, reminder_seconds, sender, test=Fa
         changed = sorted(failures) != incident["notified"]
         if not changed and not test and now - incident["last_notified_at"] < reminder_seconds:
             return True
-        title = "GameStock 장애 감지" if not incident["notified"] else "GameStock 장애 지속 / 상태 변경"
+        title = "슈엔증권 장애 감지" if not incident["notified"] else "슈엔증권 장애 지속 / 상태 변경"
         content = title + "\n" + "\n".join(name + ": " + reason for name, reason in failures.items())
         content += "\n최초 감지: " + datetime.fromtimestamp(incident["started_at"], timezone.utc).isoformat()
     elif incident is not None:
-        content = ("GameStock 복구 완료\n모든 감시 항목이 정상입니다.\n영향 항목: "
+        content = ("슈엔증권 복구 완료\n모든 감시 항목이 정상입니다.\n영향 항목: "
                    + ", ".join(incident["affected"])
                    + "\n감지 후 경과: " + str(max(0, int(now - incident["started_at"]))) + "초")
     elif test:
-        content = "GameStock 감시 테스트\n별도 감시 서버에서 Discord 연결을 확인했습니다. 모든 감시 항목이 정상입니다."
+        content = "슈엔증권 감시 테스트\n별도 감시 서버에서 Discord 연결을 확인했습니다. 모든 감시 항목이 정상입니다."
     else:
         return True
     try:
