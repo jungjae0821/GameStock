@@ -37,8 +37,31 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      # pom.xml이 바뀌어 정확한 캐시가 없어도 가장 최근 캐시를 이어 받는다.
+      # 의존성을 통째로 새로 받다가 Maven Central 일시 오류로 실패하는 일을 막기 위해서다.
+      # 예전 setup-java 캐시(setup-java-Linux-…)도 이어 받을 수 있게 둔다.
+      - name: Restore Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
+            setup-java-${{ runner.os }}-
+
+      - name: Prefetch Maven dependencies with retries
+        working-directory: backend
+        run: |
+          for attempt in 1 2 3; do
+            if mvn --batch-mode --no-transfer-progress -U dependency:go-offline; then
+              exit 0
+            fi
+            echo "::warning::Maven 의존성 받기 실패 ($attempt/3)"
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+          done
+          echo '::warning::미리 받기는 실패했어요. 빌드 단계에서 한 번 더 시도합니다.'
 
       - name: Test deployment validation and rollback
         run: python3 backend/ops/test-deploy-oci.py
@@ -66,6 +89,14 @@ jobs:
           sed -e 's/CREATE DATABASE IF NOT EXISTS gamestock /CREATE DATABASE IF NOT EXISTS gamestock_startup /' -e 's/^USE gamestock;/USE gamestock_startup;/' database/schema.sql > /tmp/startup-schema.sql
           mysql --protocol=TCP -h 127.0.0.1 -P 13367 -u root < /tmp/startup-schema.sql
           python3 -B backend/ops/startup-check.py backend/target/gamestock-backend-0.1.0.jar
+
+      # 빌드와 기동 검사가 통과했을 때만 저장한다. 받기에 실패한 흔적이 캐시에 남지 않게 하기 위해서다.
+      - name: Save Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
       - name: Configure restricted deployment SSH key
         env:
