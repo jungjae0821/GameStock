@@ -64,3 +64,15 @@ export function scrollToHash(to: string): void {
     target?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, 120);
 }
+
+/**
+ * 화면을 막는 모달 창(공지·로그인·발령장 등)이 떠 있는지. 주문창처럼 화면 안에 열어 둔 dialog는 치지 않는다.
+ * :modal을 모르는 브라우저에서는 열린 dialog가 있으면 모달로 본다.
+ */
+export function modalOpen(): boolean {
+  try {
+    return document.querySelector("dialog:modal") !== null;
+  } catch {
+    return document.querySelector("dialog[open]") !== null;
+  }
+}

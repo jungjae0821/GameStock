@@ -11,7 +11,7 @@ import { MentorDialog, type Certificate, type MentorTone } from "./MentorDialog"
 import { DESK_OPENED, fill, introSpeech, OJT_DONE, OJT_HERE, OJT_HINT, promotionLine, scoldLines, TRIAL_GATE_SPEECH, WELCOME_SPEECH } from "./lines";
 import { MentorPortrait, useTypewriter } from "./MentorPortrait";
 import { markWelcomed, readMentor, shouldWelcome, writeMentor } from "./mentorStore";
-import { currentOjtStep, onOjtPlace, ojtPlace, scrollToHash } from "./ojtTour";
+import { currentOjtStep, modalOpen, onOjtPlace, ojtPlace, scrollToHash } from "./ojtTour";
 
 type Scene = { tone: MentorTone; title: string; pages: string[]; certificate?: Certificate; primary?: { label: string; to?: string } };
 
@@ -79,7 +79,7 @@ export function MentorHost() {
     if (!ready || user || welcome || !guestModeAvailable() || NO_WELCOME.has(route.name) || !shouldWelcome()) return;
     // 공지 같은 다른 창이 먼저 떠 있으면 닫힌 뒤에 연다.
     const timer = window.setInterval(() => {
-      if (document.querySelector("dialog[open]")) return;
+      if (modalOpen()) return;
       window.clearInterval(timer);
       if (shouldWelcome() && !firebaseAuth.currentUser) setWelcome(true);
     }, 600);
@@ -156,7 +156,7 @@ export function MentorHost() {
   useEffect(() => {
     if (!queued) return;
     const timer = window.setInterval(() => {
-      if (document.querySelector("dialog[open]")) return;
+      if (modalOpen()) return;
       setScene(queued);
       setQueued(null);
     }, 800);
