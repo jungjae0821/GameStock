@@ -124,7 +124,7 @@ export function HomeScreen({ market, onOpen }) {
       ) : null}
 
       <Billboard />
-      <OjtCard onOpenCareer={() => onOpen('more', '/career')} />
+      <OjtCard onGo={path => onOpen(/^\/(trade|market)(\/|$)/.test(path) ? 'market' : 'more', path)} />
 
       {/* 지수는 화면의 중심이라 카드에 넣지 않고 바탕 위에 둔다. 좌우 여백은 카드 안쪽 여백과 같아서
           그래프가 아래 종목 줄 추이선과 같은 세로줄에 선다. */}

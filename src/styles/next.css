@@ -167,7 +167,10 @@ html[data-nx] dialog.site-notice:focus-visible { outline: none; }
 /* 공지 창은 열릴 때 버튼에 바로 초점이 가므로 링 대신 밝기로만 표시한다(protection.css). */
 html[data-nx] .circuit-notice-confirm:focus-visible,
 html[data-nx] .site-notice-button:focus-visible,
-html[data-nx] .site-notice-close:focus-visible { outline: none; }
+html[data-nx] .site-notice-close:focus-visible,
+/* 슈엔 대화창 버튼도 열리자마자 초점을 받는다. 전역 링에 버튼 자체 링까지 겹쳐 두 겹이 되지 않게 밝기로만 표시한다(mentor.css). */
+html[data-nx] .mentor-button:focus-visible,
+html[data-nx] .mentor-ojt-close:focus-visible { outline: none; }
 
 /* 숫자는 전부 같은 폭으로. 경기천년제목은 숫자 폭이 제각각이라 호가 열이 흔들린다. */
 html[data-nx] .nx-num,

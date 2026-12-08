@@ -59,7 +59,7 @@
 .mentor-button.is-strong { background: var(--ink); color: var(--paper); }
 .mentor-button:hover { filter: brightness(1.1); }
 .mentor-button.is-quiet:hover { filter: brightness(0.96); }
-.mentor-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.mentor-button:focus-visible { outline: none; filter: brightness(1.25); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 슈엔 일러스트. 전신 그림을 키워서 위쪽만 보이게 자른다. 그림이 없으면 마크를 가운데에 둔다. */
 .mentor-portrait { position: relative; display: block; flex: none; overflow: hidden; pointer-events: none; }
@@ -133,7 +133,7 @@
   border: 0; border-radius: 8px; background: transparent; color: var(--ink-muted); cursor: pointer;
 }
 .mentor-ojt-close:hover { background: var(--sunken); color: var(--ink); }
-.mentor-ojt-close:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.mentor-ojt-close:focus-visible { outline: none; background: var(--sunken); color: var(--ink); }
 @keyframes mentor-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 720px) {
