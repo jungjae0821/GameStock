@@ -30,19 +30,46 @@ function useReduceMotion() {
   return reduce;
 }
 
-/** 0→1→0을 period마다 되풀이하는 값. */
-function useLoop(period, active) {
+/**
+ * 0→1→0을 되풀이하는 값. up과 down 시간을 따로 줘서 숨쉬기처럼 비대칭으로 만들 수 있다.
+ * delay만큼 늦게 시작해, 주기가 다른 여러 개를 더했을 때 같은 모양이 다시 나오지 않게 한다.
+ */
+function useLoop(up, down, active, delay = 0) {
   const value = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!active) { value.setValue(0); return undefined; }
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(value, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(value, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(value, { toValue: 1, duration: up, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(value, { toValue: 0, duration: down, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
-    loop.start();
-    return () => loop.stop();
-  }, [value, period, active]);
+    const timer = setTimeout(() => loop.start(), delay);
+    return () => { clearTimeout(timer); loop.stop(); };
+  }, [value, up, down, active, delay]);
   return value;
+}
+
+/**
+ * 말하는 동안 고개를 튕기는 값. 같은 간격으로 까딱이지 않고, 불규칙한 간격·세기로 튕긴 뒤 스프링이 가라앉힌다.
+ * 말을 멈추면 스프링이 끝까지 돌아와 제자리에서 멈춘다.
+ */
+function useTalkBeat(active) {
+  const nod = useRef(new Animated.Value(0)).current;
+  const tilt = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) return undefined;
+    let timer;
+    const beat = () => {
+      const strength = 0.55 + Math.random() * 0.45;
+      Animated.parallel([
+        Animated.spring(nod, { toValue: 0, velocity: -30 * strength, stiffness: 260, damping: 15, mass: 1, useNativeDriver: true }),
+        Animated.spring(tilt, { toValue: 0, velocity: (Math.random() - 0.35) * 14 * strength, stiffness: 180, damping: 13, mass: 1, useNativeDriver: true }),
+      ]).start();
+      timer = setTimeout(beat, 150 + Math.random() * 190);
+    };
+    timer = setTimeout(beat, 60);
+    return () => clearTimeout(timer);
+  }, [active, nod, tilt]);
+  return { nod, tilt };
 }
 
 /**
@@ -54,27 +81,45 @@ function ShuenPortrait({ width, height, scale, top = 0, talking = false }) {
   const imageWidth = width * scale;
   const imageHeight = imageWidth * SHUEN_RATIO;
   const reduce = useReduceMotion();
-  const breathe = useLoop(3600, !reduce);
-  const sway = useLoop(7300, !reduce);
-  const nod = useLoop(840, !reduce && talking);
+  // 웹 portraitMotion.ts와 같은 동작: 들이쉬기가 짧은 숨, 주기가 엇갈린 흔들기 세 개, 불규칙한 고개 튕김.
+  const breathe = useLoop(1670, 2730, !reduce);
+  const swayA = useLoop(4850, 4850, !reduce);
+  const swayB = useLoop(3150, 3150, !reduce, 900);
+  const swayC = useLoop(6950, 6950, !reduce, 2300);
+  const driftA = useLoop(5650, 5650, !reduce, 400);
+  const driftB = useLoop(3550, 3550, !reduce, 1700);
+  const { nod, tilt } = useTalkBeat(!reduce && talking);
   const enter = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(enter, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.spring(enter, { toValue: 1, stiffness: 170, damping: 16, mass: 1, useNativeDriver: true }).start();
   }, [enter]);
   // 발밑(그림 아래)을 축으로 움직이도록, 늘리고 돌린 만큼 위치를 되돌린다.
   const pivot = imageHeight / 2 - (height - top);
-  const scaleY = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.022] });
-  const scaleX = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.012] });
-  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ['-0.8deg', '0.8deg'] });
-  const nodY = nod.interpolate({ inputRange: [0, 1], outputRange: [0, -2.5] });
-  const enterY = enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+  const scaleY = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.009] });
+  const scaleX = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.004] });
+  const lift = breathe.interpolate({ inputRange: [0, 1], outputRange: [0, -0.9] });
+  const swayDeg = Animated.add(Animated.add(
+    swayA.interpolate({ inputRange: [0, 1], outputRange: [-0.42, 0.42] }),
+    swayB.interpolate({ inputRange: [0, 1], outputRange: [-0.22, 0.22] })),
+  Animated.add(
+    swayC.interpolate({ inputRange: [0, 1], outputRange: [-0.12, 0.12] }),
+    tilt.interpolate({ inputRange: [-10, 10], outputRange: [-9, 9] })));
+  const rotate = swayDeg.interpolate({ inputRange: [-100, 100], outputRange: ['-100deg', '100deg'] });
+  const driftX = Animated.add(
+    driftA.interpolate({ inputRange: [0, 1], outputRange: [-1.1, 1.1] }),
+    driftB.interpolate({ inputRange: [0, 1], outputRange: [-0.5, 0.5] }));
+  const enterY = enter.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
+  const enterScale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] });
   return (
-    <Animated.View style={{ width, height, overflow: 'hidden', opacity: enter, transform: [{ translateY: enterY }] }}
+    <Animated.View style={{ width, height, overflow: 'hidden', opacity: enter.interpolate({ inputRange: [0, 0.4, 2], outputRange: [0, 1, 1] }), transform: [{ translateY: enterY }, { scale: enterScale }] }}
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.Image source={SHUEN} accessibilityIgnoresInvertColors
         style={{
           position: 'absolute', top, left: (width - imageWidth) / 2, width: imageWidth, height: imageHeight,
-          transform: [{ translateY: -pivot }, { rotate }, { scaleX }, { scaleY }, { translateY: pivot }, { translateY: nodY }],
+          transform: [
+            { translateX: driftX }, { translateY: lift }, { translateY: nod },
+            { translateY: -pivot }, { rotate }, { scaleX }, { scaleY }, { translateY: pivot },
+          ],
         }} />
     </Animated.View>
   );

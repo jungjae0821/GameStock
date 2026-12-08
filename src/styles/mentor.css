@@ -74,20 +74,11 @@
 .mentor-portrait.is-face img { top: 1%; width: 230%; }
 .mentor-portrait.is-fallback img { top: 50%; width: 70%; height: auto; transform: translate(-50%, -50%); animation: none; }
 .mentor-portrait.is-bust.is-fallback { height: 160px; }
-/* 그림 한 장으로 내는 움직임. 몸(.mentor-portrait-body)은 발밑을 축으로 숨쉬듯 늘었다 줄고 좌우로 살짝 흔들리며,
-   그림(img)은 말하는 동안 고개를 까딱이듯 위아래로 튄다. 숨쉬기와 흔들기는 주기를 엇갈려 같은 동작이 반복돼 보이지 않게 한다. */
-.mentor-portrait-body {
-  position: absolute; inset: 0; display: block; transform-origin: 50% 100%;
-  animation: mentor-breathe 3.6s ease-in-out infinite, mentor-sway 7.3s ease-in-out infinite;
-  animation-composition: add;
-}
-.mentor-portrait.is-face .mentor-portrait-body { animation: mentor-breathe 3.6s ease-in-out infinite; }
-.mentor-portrait:is(.is-bust, .is-mini) { animation: mentor-enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.mentor-portrait.is-talking .mentor-portrait-body img { animation: mentor-talk 0.42s ease-in-out infinite alternate; }
-@keyframes mentor-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.022); } }
-@keyframes mentor-sway { 0%, 100% { transform: rotate(-0.8deg) translateX(-1px); } 50% { transform: rotate(0.8deg) translateX(1px); } }
-@keyframes mentor-talk { from { transform: translateX(-50%) translateY(0) rotate(0); } to { transform: translateX(-50%) translateY(-2.5px) rotate(-0.6deg); } }
-@keyframes mentor-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* 그림 한 장으로 내는 움직임은 portraitMotion.ts가 몸(.mentor-portrait-body)의 transform을 매 프레임 직접 쓴다.
+   발밑(아래 가운데)을 축으로 돌고 늘어나야 상반신이 자연스럽게 흔들린다. 처음 나올 때는 살짝 넘쳤다가 자리 잡는다. */
+.mentor-portrait-body { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; will-change: transform; }
+.mentor-portrait:is(.is-bust, .is-mini) { animation: mentor-enter 0.62s cubic-bezier(0.34, 1.36, 0.64, 1) both; }
+@keyframes mentor-enter { from { opacity: 0; transform: translateY(18px) scale(0.97); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
 
 /* 발령장: 테두리 없이 면 하나. 가운데 제목으로 공문 느낌만 낸다. */
 .mentor-certificate {
@@ -150,5 +141,5 @@
   .mentor-dialog > .mentor-certificate { margin: 16px 16px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mentor-portrait, .mentor-portrait-body, .mentor-portrait.is-talking .mentor-portrait-body img, .mentor-caret, .mentor-ojt { animation: none; }
+  .mentor-portrait, .mentor-caret, .mentor-ojt { animation: none; }
 }
