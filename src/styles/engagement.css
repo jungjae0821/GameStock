@@ -75,6 +75,16 @@
 .nx-career-steps { max-width: none; }
 .nx-career-steps li { grid-template-columns: minmax(150px, 220px) minmax(60px, 1fr) 72px auto; min-height: 36px; }
 .nx-career-steps li > .nx-btn { justify-self: start; }
+/* 수습 OJT는 순서대로. 지금 단계만 진하게, 뒤 단계는 흐리게 둔다. 번호는 테두리 없는 면 하나. */
+.nx-career-steps .nx-unlock-step-label { display: inline-flex; align-items: center; gap: 8px; }
+.nx-career-step-no {
+  display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--nx-line); color: var(--ink-muted); font-size: 11px; font-weight: 700;
+}
+.nx-career-steps li.is-current .nx-unlock-step-label { font-weight: 700; }
+.nx-career-steps li.is-current .nx-career-step-no { background: var(--brand-deep); color: #fff; }
+.nx-career-steps li.is-done .nx-career-step-no { background: var(--ink); color: var(--paper); }
+.nx-career-steps li.is-waiting { opacity: 0.5; }
 .nx-career-brief { grid-column: 1 / -1; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--nx-radius); background: var(--nx-raised); }
 .nx-career-brief p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.6; }
 .nx-career-brief .nx-btn { justify-self: start; }

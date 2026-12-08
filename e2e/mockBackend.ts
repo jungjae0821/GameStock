@@ -71,9 +71,16 @@ export class MockBackend {
   readonly orderReplies: Reply[] = [];
   /** "GET /api/..." 형태의 키로 특정 응답을 덮어쓴다. 서버가 예상과 다른 모양을 보낸 상황을 흉내 낼 때 쓴다. */
   readonly overrides = new Map<string, Reply>();
+  /** 수습 OJT 상태. 비워 두면 /api/career는 예전처럼 모킹에 없는 API로 답한다. */
+  career: { fandomCode: string | null; done: Set<string> } | null = null;
 
-  static async install(page: Page): Promise<MockBackend> {
+  /**
+   * welcome: 로그인 전 첫 방문자에게 슈엔이 먼저 거는 인사를 띄울지. 기본은 끈다.
+   * 다른 흐름을 보는 테스트에서 인사 창이 화면을 가리지 않게 이미 인사한 브라우저로 시작한다.
+   */
+  static async install(page: Page, options: { welcome?: boolean } = {}): Promise<MockBackend> {
     const backend = new MockBackend();
+    if (!options.welcome) await page.addInitScript(() => window.localStorage.setItem("syuen-mentor-welcomed", "1"));
     await page.route("**/*", (route) => backend.handle(route));
     await page.routeWebSocket(/\/ws\/stream/, (socket) => backend.stream(socket));
     return backend;
@@ -108,6 +115,15 @@ export class MockBackend {
       const [, code, kind] = stockPath;
       if (kind === "orderbook") return { status: 200, body: orderBook(code) };
       return { status: 200, body: [0, 1, 2].map((i) => ({ side: i % 2 ? "SELL" : "BUY", quantity: 3 + i, price: stock(code).price, orderType: "MARKET", createdAt: isoAgo(10 + i * 7) })) };
+    }
+    if (this.career) {
+      const ojt = path.match(/^\/api\/career\/ojt\/(MARKET|RISK)$/);
+      if (key === "GET /api/career") return { status: 200, body: this.careerBody() };
+      if (ojt && method === "POST") {
+        this.career.done.add(ojt[1]);
+        return { status: 200, body: this.careerBody() };
+      }
+      if (key === "GET /api/engagement/me") return { status: 200, body: this.engagementBody() };
     }
     switch (key) {
       case "GET /api/stocks": return { status: 200, body: LISTINGS.map((item) => stock(item.code)) };
@@ -155,6 +171,29 @@ export class MockBackend {
     }
     this.unhandled.push(key);
     return { status: 404, body: { message: `E2E 모킹에 없는 API: ${key}` } };
+  }
+
+  private careerBody() {
+    const done = this.career?.done ?? new Set<string>();
+    const step = (id: string, label: string) => ({ id, label, unit: "CHECK", current: done.has(id) ? 1 : 0, target: 1, done: done.has(id) });
+    return {
+      legacy: false, exempt: false, grade: "TRAINEE", gradeLabel: "수습", level: 0, allocation: 1_000_000, bonusRate: 0.1,
+      nextGrade: "STAFF", nextGradeLabel: "사원", gradeSince: isoAgo(3600), gradeBase: 1_000_000, markAsset: 1_000_000,
+      confirmedAsset: 1_000_000, highWaterMark: 1_000_000, returnPercent: 0, demotionAsset: 0, dayOpenAsset: 1_000_000, dayLossLimit: 0,
+      lockedUntil: null, lockReason: null, personalCash: 0, events: [], week: null,
+      promotion: [
+        step("FANDOM", "주력 게임 고르기"), step("MARKET", "종목 화면에서 호가·뉴스 보기"), step("LIMIT_BUY", "지정가 매수 체결"),
+        step("SELL", "매도 체결"), step("RISK", "손실한도·성과급 교육 확인"),
+      ],
+    };
+  }
+
+  private engagementBody() {
+    return {
+      fandomCode: this.career?.fandomCode ?? null, fandomChangeAvailableAt: null, publicProfile: false,
+      prediction: { day: today(), stockCode: null, basePrice: 0, closePrice: null, result: null, reward: 0, open: true, closesAt: null, previous: null },
+      unlocks: { allUnlocked: false, reason: null, grade: "TRAINEE", gradeLabel: "수습", features: [] },
+    };
   }
 
   private auth(url: URL): Reply {

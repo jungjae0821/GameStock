@@ -3,6 +3,7 @@ import { useModalDialog } from "../../lib/useModalDialog";
 import { navigate } from "../../router";
 import { won } from "../../market/format";
 import { MentorPortrait, useTypewriter } from "./MentorPortrait";
+import { scrollToHash } from "./ojtTour";
 
 export type MentorTone = "info" | "praise" | "scold";
 
@@ -18,6 +19,8 @@ type Props = {
   primary?: { label: string; to?: string; onSelect?: () => void };
   /** 마지막 장의 옅은 버튼 문구. */
   dismissLabel?: string;
+  /** 옅은 버튼을 눌렀을 때 닫기 대신 할 일. Esc로 닫을 때는 부르지 않는다. */
+  onDismiss?: () => void;
   /** true면 Esc로 닫지 않는다. 마지막 장의 버튼으로만 나간다. */
   locked?: boolean;
   onClose: () => void;
@@ -29,7 +32,7 @@ const KICKER: Record<MentorTone, string> = { info: "", praise: "발령", scold: 
  * 사수를 자처한 슈엔 사장이 한 장씩 말하는 대화창. 왼쪽에 슈엔이 서 있고 오른쪽 말상자에 대사가 한 글자씩 찍힌다.
  * 글자가 다 나오기 전에 "다음"을 누르면 먼저 남은 글자를 채운다.
  */
-export function MentorDialog({ tone, title, pages, certificate, primary, dismissLabel = "네, 사장님", locked = false, onClose }: Props) {
+export function MentorDialog({ tone, title, pages, certificate, primary, dismissLabel = "네, 사장님", onDismiss, locked = false, onClose }: Props) {
   const dialog = useModalDialog();
   const [page, setPage] = useState(0);
   const text = pages[page] ?? "";
@@ -37,7 +40,10 @@ export function MentorDialog({ tone, title, pages, certificate, primary, dismiss
   const last = page >= pages.length - 1;
   const finish = (to?: string) => {
     onClose();
-    if (to) navigate(to);
+    if (to) {
+      navigate(to);
+      scrollToHash(to);
+    }
   };
   const choosePrimary = () => {
     if (primary?.onSelect) primary.onSelect();
@@ -86,7 +92,7 @@ export function MentorDialog({ tone, title, pages, certificate, primary, dismiss
               <button type="button" className="mentor-button is-strong" onClick={typing.skip} autoFocus>다음</button>
             ) : (
               <>
-                {primary && <button type="button" className="mentor-button is-quiet" onClick={() => finish()}>{dismissLabel}</button>}
+                {primary && <button type="button" className="mentor-button is-quiet" onClick={() => (onDismiss ? onDismiss() : finish())}>{dismissLabel}</button>}
                 <button type="button" className="mentor-button is-strong" autoFocus onClick={choosePrimary}>
                   {primary?.label ?? dismissLabel}
                 </button>

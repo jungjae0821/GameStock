@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  * 슈엔 일러스트. 전신 그림 한 장(/characters/shuen.webp)을 잘라서 큰 대화창에는 상반신(bust),
  * 작은 OJT 대화창에는 작은 상반신(mini), 얼굴만 필요하면 face를 보여 준다. 그림을 못 읽으면 브랜드 마크로 대신하고,
  * 한 번 실패하면 다른 곳에서도 다시 받으려 하지 않는다.
+ * 가만히 서 있지 않도록 그림을 감싼 몸(.mentor-portrait-body)에 숨쉬기·몸 흔들기를 주고, 말할 때는 고개를 까딱인다(mentor.css).
  */
 export const SHUEN_ILLUSTRATION = "/characters/shuen.webp";
 const FALLBACK = "/brand/shuen-mark.png";
@@ -29,7 +30,11 @@ export function MentorPortrait({ variant, talking = false }: Props) {
     <span className={`mentor-portrait is-${variant}${talking ? " is-talking" : ""}${failed ? " is-fallback" : ""}`} aria-hidden="true">
       {failed
         ? <img src={FALLBACK} alt="" />
-        : <img src={SHUEN_ILLUSTRATION} alt="" decoding="async" onError={markMissing} />}
+        : (
+          <span className="mentor-portrait-body">
+            <img src={SHUEN_ILLUSTRATION} alt="" decoding="async" onError={markMissing} />
+          </span>
+        )}
     </span>
   );
 }
