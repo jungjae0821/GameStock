@@ -124,6 +124,8 @@ html[data-nx] .nx-talk-input:focus-visible { outline: none; }
 .nx-order-dialog .nx-stepper input { background: transparent; }
 .nx-order-dialog .nx-stepper:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .nx-order-dialog .nx-stepper button { min-height: 44px; border: 0; background: transparent; }
+/* 초점 링은 위의 상자 링 하나뿐이다. 버튼은 면으로만 어느 쪽에 초점이 있는지 보인다. */
+.nx-order-dialog .nx-stepper button:is(:hover:not(:disabled), :focus-visible) { background: var(--nx-line); }
 .nx-order-dialog .nx-ratios button { border: 0; border-radius: 4px; background: var(--trade-field); }
 .nx-order-dialog .nx-seg { background: var(--trade-field); box-shadow: none; }
 html[data-nx] .nx-order-dialog :is(.nx-seg, .nx-ticket-sides, .nx-ticket-submit:disabled) { box-shadow: none; }
