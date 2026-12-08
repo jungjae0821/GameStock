@@ -4,17 +4,19 @@ import { won } from "../../market/format";
 import { Link } from "../../components/Link";
 import { ApiError } from "../../lib/api";
 import { withSubject } from "../../lib/korean";
+import { useEngagement } from "../../lib/engagement";
+import { currentOjtStep, ojtPlace, scrollToHash } from "../mentor/ojtTour";
 
 const errorText = (error: unknown) => (error instanceof ApiError || error instanceof Error ? error.message : "잠시 후 다시 시도해 주세요.");
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
 const kstTime = (iso: string) => new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
 
-/** OJT 단계 중 화면에서 바로 할 수 있는 일로 가는 길. 주력 게임은 이 화면 아래에서 고른다. */
-const OJT_ACTION: Record<string, { to: string; label: string }> = {
-  FANDOM: { to: "#nx-fandom-title", label: "아래에서 고르기" },
-  MARKET: { to: "/trade", label: "종목 보러 가기" },
-  LIMIT_BUY: { to: "/trade", label: "주문하러 가기" },
-  SELL: { to: "/trade", label: "주문하러 가기" },
+/** OJT 단계 중 화면에서 바로 할 수 있는 일의 버튼 문구. 가는 곳은 ojtPlace가 정한다. 주력 게임은 이 화면 아래에서 고른다. */
+const OJT_ACTION_LABEL: Record<string, string> = {
+  FANDOM: "아래에서 고르기",
+  MARKET: "종목 보러 가기",
+  LIMIT_BUY: "주문하러 가기",
+  SELL: "주문하러 가기",
 };
 
 function stepCount(step: CareerStep) {
@@ -24,7 +26,8 @@ function stepCount(step: CareerStep) {
 }
 
 function RiskBriefing({ onDone }: { onDone: () => void }) {
-  const [open, setOpen] = useState(false);
+  // OJT 마지막 단계로 넘어와서 보는 거라 처음부터 펼쳐 둔다.
+  const [open, setOpen] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
@@ -62,30 +65,36 @@ function RiskBriefing({ onDone }: { onDone: () => void }) {
   );
 }
 
-function StepAction({ step, onRiskDone }: { step: CareerStep; onRiskDone: () => void }) {
+function StepAction({ step, fandomCode, onRiskDone }: { step: CareerStep; fandomCode: string | null; onRiskDone: () => void }) {
   if (step.done) return null;
   if (step.id === "RISK") return <RiskBriefing onDone={onRiskDone} />;
-  const action = OJT_ACTION[step.id];
-  if (!action) return null;
-  return action.to.startsWith("#")
-    ? <a className="nx-btn is-small" href={action.to}>{action.label}</a>
-    : <Link className="nx-btn is-small" to={action.to}>{action.label}</Link>;
+  const label = OJT_ACTION_LABEL[step.id];
+  if (!label) return null;
+  const to = ojtPlace(step.id, fandomCode).to;
+  return <Link className="nx-btn is-small is-primary" to={to} onClick={() => scrollToHash(to)}>{label}</Link>;
 }
 
+/** 수습 OJT는 순서대로 한 단계씩. 지금 단계에만 할 일 버튼이 붙고, 뒤 단계는 앞 단계를 끝내야 열린다. */
 function Steps({ career, onRiskDone }: { career: Career; onRiskDone: () => void }) {
   const trainee = career.grade === "TRAINEE";
+  const current = trainee ? currentOjtStep(career) : undefined;
+  const fandomCode = useEngagement()?.fandomCode ?? null;
   return (
     <div className="nx-career-next">
-      <h3>{trainee ? "OJT를 끝내면 사원으로 발령나요" : `${career.nextGradeLabel} 승진 조건`}</h3>
+      <h3>{trainee ? "OJT는 순서대로 하나씩, 다 끝내면 사원 발령" : `${career.nextGradeLabel} 승진 조건`}</h3>
       <ol className="nx-unlock-steps nx-career-steps">
-        {career.promotion.map((step) => (
-          <li key={step.id} className={step.done ? "is-done" : undefined}>
-            <span className="nx-unlock-step-label">{step.label}<span className="vh">: {step.done ? "완료" : "남음"}</span></span>
+        {career.promotion.map((step, index) => (
+          <li key={step.id} id={step.id === "RISK" ? "nx-ojt-risk" : undefined}
+            className={step.done ? "is-done" : step === current ? "is-current" : trainee ? "is-waiting" : undefined}>
+            <span className="nx-unlock-step-label">
+              {trainee && <span className="nx-num nx-career-step-no">{index + 1}</span>}
+              {step.label}<span className="vh">: {step.done ? "완료" : step === current ? "지금 할 단계" : trainee ? "앞 단계를 끝내면 열려요" : "남음"}</span>
+            </span>
             <span className="nx-unlock-meter" aria-hidden="true">
               <span style={{ width: `${Math.min(100, (step.current / Math.max(1, step.target)) * 100)}%` }} />
             </span>
             <span className="nx-num nx-unlock-count">{stepCount(step)}</span>
-            {trainee && <StepAction step={step} onRiskDone={onRiskDone} />}
+            {trainee && step === current && <StepAction step={step} fandomCode={fandomCode} onRiskDone={onRiskDone} />}
           </li>
         ))}
       </ol>

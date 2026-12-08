@@ -5,6 +5,7 @@ import { featureLock, useEngagement, type FeatureId } from "../../lib/engagement
 import { MentorDialog } from "./MentorDialog";
 import { DESK_SPEECH, type Desk } from "./lines";
 import { readMentor, writeMentor } from "./mentorStore";
+import { modalOpen } from "./ojtTour";
 
 const FEATURE: Record<Desk, FeatureId> = { TAP: "TAP", FUTURES: "FUTURES", OPTIONS: "OPTIONS", QUANT: "QUANT" };
 
@@ -33,7 +34,7 @@ export function DeskIntro({ desk }: { desk: Desk }) {
   useEffect(() => {
     if (!pending) return;
     const timer = window.setInterval(() => {
-      if (document.querySelector("dialog[open]")) return;
+      if (modalOpen()) return;
       setPending(false);
       setOpen(true);
     }, 800);

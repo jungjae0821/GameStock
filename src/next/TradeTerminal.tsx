@@ -10,6 +10,7 @@ import { NxOrderTicket } from "./trade/NxOrderTicket";
 import { OrderDock } from "./trade/OrderDock";
 import { PriceDrivers } from "./trade/PriceDrivers";
 import { MarketTabs } from "./MarketTabs";
+import { ojtReached } from "./mentor/ojtTour";
 import { acknowledgeOjt, useCareer } from "../lib/career";
 import { Book } from "./trade/OrderBook";
 import { StockHead, StockNews, StockSelector, StockStats } from "./trade/StockPanels";
@@ -35,8 +36,9 @@ export function TradeTerminal({ ticker }: { ticker: string | null }) {
 
   useEffect(() => { setOrderOpen(false); }, [code]);
   // 수습 OJT의 "종목 화면에서 호가·뉴스 보기"는 이 화면을 연 것으로 끝난다.
-  const careerGrade = useCareer()?.grade;
-  useEffect(() => { if (code && careerGrade === "TRAINEE") void acknowledgeOjt("MARKET").catch(() => undefined); }, [code, careerGrade]);
+  // OJT는 순서대로라, 주력 게임을 고르기 전에는 세지 않는다(그 단계로 넘어와 다시 열면 그때 끝난다).
+  const marketTurn = ojtReached(useCareer(), "MARKET");
+  useEffect(() => { if (code && marketTurn) void acknowledgeOjt("MARKET").catch(() => undefined); }, [code, marketTurn]);
 
   useEffect(() => {
     if (!code) return undefined;

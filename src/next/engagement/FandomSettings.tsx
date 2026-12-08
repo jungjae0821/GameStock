@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { setFandom, setPublicProfile, useEngagement } from "../../lib/engagement";
 import { LISTINGS, LISTING_BY_CODE } from "../../market/universe";
+import { refreshCareer } from "../../lib/career";
 import { GameIcon } from "../../components/GameIcon";
 import { ApiError } from "../../lib/api";
 
@@ -37,6 +38,7 @@ export function FandomSettings() {
     setMessage(null);
     try {
       await setFandom(code);
+      refreshCareer();
       setMessage({ ok: true, text: `${LISTING_BY_CODE[code]?.name ?? code} 팬덤에 들어갔어요.` });
     } catch (error) {
       setMessage({ ok: false, text: errorText(error) });
