@@ -19,7 +19,7 @@ export function introSpeech(migrated) {
       '어머, 이제 왔어? 네가 {nick}구나. 서류 볼 때부터 기대는 안 했는데, 역시나네. 나는 슈엔. 이 슈엔증권 사장이야. 내 시간은 네 연봉보다 비싸지만 특별히 내가 직접 사수를 서 줄게. 감사한 줄 알아.',
       ...(migrated ? ['전 직장 퇴직금은 네 지갑에 넣어 놨어. 거기서 얼마 벌었는지는 관심 없어. 여기선 누구든 수습부터야. 과거 자랑할 시간에 내 돈이나 불려.'] : []),
       '운용계좌는 회사 돈, 그러니까 내 돈이야. 수습한테는 100만원. 벌면 성과급이 네 지갑으로 가고, 잃으면… 내 돈 잃은 대가가 뭔지 직접 겪어 보든가. 후후.',
-      '수습 딱지 떼고 싶으면 OJT부터 해. 주력 게임 고르기, 종목 화면 보기, 지정가로 한 번 사기, 한 번 팔기, 리스크 교육. 다섯 개 끝내면 사원 발령 내 줄게. 이것도 못 하면 그냥 재고 처리야.',
+      '수습 딱지 떼고 싶으면 OJT부터 해. 주력 게임 고르기, 종목 화면 보기, 지정가로 한 번 사기, 한 번 팔기, 리스크 교육. 순서대로 하나씩 내가 데려가 줄게. 다섯 개 끝내면 사원 발령이야. 이것도 못 하면 그냥 재고 처리야.',
     ],
   };
 }
@@ -32,6 +32,44 @@ export const OJT_HINT = {
   SELL: '산 거 한 번 팔아 봐. 사는 건 바보도 해. 파는 게 실력이야.',
   RISK: '마지막. 리스크 교육 읽고 확인 눌러. 이거 안 읽고 사고 치면 그땐 내가 직접 폐기 처분해 줄게.',
 };
+
+/** 한 단계를 끝내면 다음 단계로 넘어가며 하는 말. 키는 방금 끝낸 단계. 웹 lines.ts OJT_DONE과 같다. */
+export const OJT_DONE = {
+  FANDOM: '흥, 골랐네. 취향은 나쁘지 않아. 다음은 종목 화면이야. 호가랑 뉴스부터 봐.',
+  MARKET: '봤으면 됐어. 이제 진짜 주문이야. 지정가로 한 주만 사 봐.',
+  LIMIT_BUY: '체결됐네. 원숭이보단 낫다는 거 하나는 증명했어. 이제 그걸 팔아 봐.',
+  SELL: '사고팔기까지 했으니 반은 사람 됐네. 마지막으로 리스크 교육이야.',
+};
+
+/** 로그인도 안 한 사람이 처음 앱을 켰을 때. 웹 lines.ts WELCOME_SPEECH와 같다. */
+export const WELCOME_SPEECH = {
+  title: '첫 출근',
+  pages: [
+    '어머, 처음 보는 얼굴이네? 나는 슈엔. 이 슈엔증권 사장이야. 내 시간은 비싸지만 특별히 내가 직접 사수를 서 줄게. 감사한 줄 알아.',
+    '여긴 게임 회사 주식을 모의로 사고파는 곳이야. 진짜 돈은 안 들어. 대신 운용계좌는 회사 돈, 그러니까 내 돈이야. 수습한테는 100만원.',
+    'OJT는 다섯 단계야. 주력 게임 고르기, 종목 화면 보기, 지정가로 사기, 팔기, 리스크 교육. 순서대로 하나씩 내가 데려가 줄 테니까 따라오기만 해.',
+    '가입은 나중에 해도 돼. 지금 바로 체험으로 시작하면, 나중에 가입할 때 기록이 그대로 이어져. 자, 출근할 거야 말 거야?',
+  ],
+};
+
+/** 수습 OJT의 지금 단계(아직 안 끝낸 첫 단계). 웹 ojtTour.ts currentOjtStep과 같다. */
+export function currentOjtStep(career) {
+  if (!career || career.legacy || career.exempt || career.grade !== 'TRAINEE') return undefined;
+  return (career.promotion ?? []).find(step => !step.done);
+}
+
+/** 단계를 하러 가는 화면. 종목·주문은 고른 주력 게임 종목으로 바로 연다. 웹 ojtTour.ts ojtPlace와 같다. */
+export function ojtPlace(stepId, fandomCode) {
+  const trade = fandomCode ? `/trade/${fandomCode}` : '/market';
+  switch (stepId) {
+    case 'FANDOM': return { to: '/career#nx-fandom-title', place: '주력 게임 고르기' };
+    case 'MARKET': return { to: trade, place: '종목 화면' };
+    case 'LIMIT_BUY': return { to: trade, place: '주문 화면' };
+    case 'SELL': return { to: trade, place: '주문 화면' };
+    case 'RISK': return { to: '/career#nx-ojt-risk', place: '리스크 교육' };
+    default: return { to: '/career', place: '내 커리어' };
+  }
+}
 
 /** 승진 발령 때 한마디. */
 const PROMOTE = {
@@ -178,6 +216,27 @@ export async function readMentor(uid) {
 export function writeMentor(uid, next) {
   memory.set(uid, next);
   AsyncStorage.setItem(KEY(uid), JSON.stringify(next)).catch(() => {});
+}
+
+/*
+ * 로그인 전 첫 인사. 이 기기에서 이미 인사했거나 누군가 슈엔과 이야기한 기록이 있으면(전에 쓰던 사람) 띄우지 않는다.
+ * 웹 mentorStore.ts shouldWelcome과 같다.
+ */
+const WELCOME_KEY = 'syuen-mentor-welcomed';
+let welcomedThisRun = false;
+export async function shouldWelcome() {
+  if (welcomedThisRun) return false;
+  try {
+    if (await AsyncStorage.getItem(WELCOME_KEY)) return false;
+    const keys = await AsyncStorage.getAllKeys();
+    return !keys.some(key => key.startsWith('syuen-mentor:') || key.startsWith('gamestock-mentor:'));
+  } catch {
+    return true;
+  }
+}
+export function markWelcomed() {
+  welcomedThisRun = true;
+  AsyncStorage.setItem(WELCOME_KEY, '1').catch(() => {});
 }
 
 /* 앱 어디서든 장면을 줄 세우는 통로. 화면 하나(MentorHost)가 하나씩 띄운다. */

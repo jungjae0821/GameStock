@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount, heldQuantity } from '../account';
 import { request, useAuth } from '../auth';
 import { GameIcon } from '../components/GameIcon';
+import { currentOjtStep } from '../mentor';
 import { useCareer } from '../engagement';
 import { PickerSheet } from '../components/StudyChart';
 import { price, signedPercent } from '../format';
@@ -31,9 +32,9 @@ export function StockScreen({ code, market, onBack, onLogin, onSwitch, onOpenTal
   const [drivers, setDrivers] = useState(null);
   // 수습 OJT의 "종목 화면에서 호가·뉴스 보기"는 웹 종목 화면처럼 이 화면을 연 것으로 끝난다.
   // 수습이 아니거나 이미 끝낸 단계면 보내지 않는다(종목을 열 때마다 서버를 부르지 않게).
+  // OJT는 순서대로라, 주력 게임을 고르기 전에는 세지 않는다(웹 TradeTerminal과 같다).
   const career = useCareer();
-  const marketPending = Boolean(career && !career.legacy && career.grade === 'TRAINEE'
-    && career.promotion?.some(step => step.id === 'MARKET' && !step.done));
+  const marketPending = currentOjtStep(career)?.id === 'MARKET';
   useEffect(() => {
     if (user && code && marketPending) request('/api/career/ojt/MARKET', { method: 'POST' }).catch(() => {});
   }, [user, code, marketPending]);

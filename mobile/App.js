@@ -375,7 +375,7 @@ function ShellBody({ web }) {
       {showCircuit ? <CircuitBreakerModal restriction={circuit.restriction} onClose={circuit.close} onConfirm={circuit.confirm} /> : null}
       {showNotice ? <SiteNoticeModal notice={siteNotice.notice} onDismiss={siteNotice.dismiss} onGo={path => (tabForPath(path) === 'more' ? openMenuItem(path) : go(path))} /> : null}
       {/* 슈엔의 첫 출근 안내·발령장·갈구기. 다른 창이 떠 있으면 닫힌 뒤에 뜬다. */}
-      <MentorHost blocked={login.visible || showCircuit || showNotice} onGo={path => (tabForPath(path) === 'more' ? openMenuItem(path) : go(path))} onSignUp={() => requestLogin(null)} />
+      <MentorHost blocked={login.visible || showCircuit || showNotice} onGo={path => (tabForPath(path) === 'more' ? openMenuItem(path) : go(path))} onSignUp={() => requestLogin(null)} onLogin={() => requestLogin(null)} />
     </>
   );
 }

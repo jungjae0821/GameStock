@@ -5,6 +5,7 @@ import { UnlockProgressPanel } from "../engagement/EngagementPanels";
 import { FandomSettings } from "../engagement/FandomSettings";
 import { fetchWallet, useCareer, type WalletEntry } from "../../lib/career";
 import { won } from "../../market/format";
+import { scrollToHash } from "../mentor/ojtTour";
 
 const KIND_LABEL: Record<string, string> = {
   BONUS: "성과급", ATTENDANCE: "출석", MISSION: "미션", PREDICTION: "예측", SEASON: "시즌", PROMO: "프로모션",
@@ -53,6 +54,13 @@ function WalletHistory() {
 /** 직급과 승진 조건, OJT, 데스크 발령, 내 지갑을 한곳에서 본다. 모바일 앱은 이 화면을 웹으로 연다. */
 export function NxCareerPage() {
   const career = useCareer();
+  // OJT 안내가 "#자리"를 붙여 보내면(웹 슈엔 대화창, 앱의 OJT 카드) 그 자리로 스크롤한다.
+  useEffect(() => {
+    const follow = () => { if (window.location.hash) scrollToHash(window.location.hash); };
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
   const choosingFandom = career?.grade === "TRAINEE" && career.promotion.some((step) => step.id === "FANDOM" && !step.done);
   return (
     <div className="nx-screen nx-career-screen">

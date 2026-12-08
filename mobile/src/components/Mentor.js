@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import { featureLock, useCareer, useEngagement } from '../engagement';
 import { won } from '../format';
-import { DESK_SPEECH, OJT_HINT, PRIORITY, TRIAL_GATE_SPEECH, fill, introSpeech, onScene, queueScene, readMentor, sceneForEvent, writeMentor } from '../mentor';
+import {
+  DESK_SPEECH, OJT_DONE, OJT_HINT, PRIORITY, TRIAL_GATE_SPEECH, WELCOME_SPEECH, currentOjtStep, fill, introSpeech, markWelcomed, ojtPlace,
+  onScene, queueScene, readMentor, sceneForEvent, shouldWelcome, writeMentor,
+} from '../mentor';
 import { RADIUS, RADIUS_XS, SPACE, Txt, useTheme } from '../theme';
 
 // 사수를 자처한 슈엔 사장. 웹 src/next/mentor/*를 앱으로 옮겼다.
@@ -15,17 +18,65 @@ const SHUEN = require('../../assets/characters/shuen.webp');
 const SHUEN_RATIO = 1660 / 815;
 const KICKER = { info: '', praise: '발령', scold: '호출' };
 
+/** 움직임 줄이기 설정. 켜져 있으면 슈엔을 움직이지 않는다. */
+function useReduceMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (alive) setReduce(value); }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduce);
+    return () => { alive = false; subscription?.remove?.(); };
+  }, []);
+  return reduce;
+}
+
+/** 0→1→0을 period마다 되풀이하는 값. */
+function useLoop(period, active) {
+  const value = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) { value.setValue(0); return undefined; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(value, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(value, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [value, period, active]);
+  return value;
+}
+
 /**
  * 슈엔 상반신. 웹 MentorPortrait처럼 전신 그림을 scale배로 키워 가운데에 두고 위에서부터 보이게 자른다.
  * 웹 휴대폰 화면의 큰 대화창(132×128, 180%)과 OJT 작은 대화창(170%, 위 6px)을 앱 크기에 맞췄다.
+ * 웹 mentor.css처럼 가만히 있을 때는 숨쉬듯 늘었다 줄며 몸을 살짝 흔들고, 말할 때는 고개를 까딱인다. 처음 나올 때 아래에서 올라온다.
  */
-function ShuenPortrait({ width, height, scale, top = 0 }) {
+function ShuenPortrait({ width, height, scale, top = 0, talking = false }) {
   const imageWidth = width * scale;
+  const imageHeight = imageWidth * SHUEN_RATIO;
+  const reduce = useReduceMotion();
+  const breathe = useLoop(3600, !reduce);
+  const sway = useLoop(7300, !reduce);
+  const nod = useLoop(840, !reduce && talking);
+  const enter = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [enter]);
+  // 발밑(그림 아래)을 축으로 움직이도록, 늘리고 돌린 만큼 위치를 되돌린다.
+  const pivot = imageHeight / 2 - (height - top);
+  const scaleY = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.022] });
+  const scaleX = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.012] });
+  const rotate = sway.interpolate({ inputRange: [0, 1], outputRange: ['-0.8deg', '0.8deg'] });
+  const nodY = nod.interpolate({ inputRange: [0, 1], outputRange: [0, -2.5] });
+  const enterY = enter.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
   return (
-    <View style={{ width, height, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={SHUEN} accessibilityIgnoresInvertColors
-        style={{ position: 'absolute', top, left: (width - imageWidth) / 2, width: imageWidth, height: imageWidth * SHUEN_RATIO }} />
-    </View>
+    <Animated.View style={{ width, height, overflow: 'hidden', opacity: enter, transform: [{ translateY: enterY }] }}
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.Image source={SHUEN} accessibilityIgnoresInvertColors
+        style={{
+          position: 'absolute', top, left: (width - imageWidth) / 2, width: imageWidth, height: imageHeight,
+          transform: [{ translateY: -pivot }, { rotate }, { scaleX }, { scaleY }, { translateY: pivot }, { translateY: nodY }],
+        }} />
+    </Animated.View>
   );
 }
 
@@ -72,9 +123,16 @@ function Nameplate({ tag, scold, small }) {
  * 커리어 기록을 보고 첫 출근 안내, 승진 발령장, 강등·재교육·손실한도 호출을 한 번씩 띄운다.
  * blocked인 동안(로그인·공지 창이 떠 있을 때)은 줄에 세워 두었다가 닫힌 뒤에 띄운다. iOS는 창을 겹쳐 열지 못한다.
  */
-export function MentorHost({ blocked, onGo, onSignUp }) {
-  const { user, guest, profile, signOut } = useAuth();
+export function MentorHost({ blocked, onGo, onSignUp, onLogin }) {
+  const { user, ready, guest, profile, signOut, startGuest } = useAuth();
   const career = useCareer();
+  const engagement = useEngagement();
+  const fandomRef = useRef(null);
+  fandomRef.current = engagement?.fandomCode ?? null;
+  const [welcome, setWelcome] = useState(false);
+  const joinedFromWelcome = useRef(false);
+  // 체험 계정을 만든 뒤 갈 곳. 로그인 상태가 앱에 반영된 다음에 연다(그 전에 열면 로그인 시트가 뜬다).
+  const pendingGo = useRef(null);
   const [queue, setQueue] = useState([]);
   const chain = useRef(Promise.resolve());
   const uid = user?.uid ?? null;
@@ -82,9 +140,42 @@ export function MentorHost({ blocked, onGo, onSignUp }) {
   const nickRef = useRef(nick);
   nickRef.current = nick;
 
+  useEffect(() => {
+    if (!uid || !pendingGo.current) return;
+    const to = pendingGo.current;
+    pendingGo.current = null;
+    onGo(to);
+  }, [uid, onGo]);
+
   useEffect(() => onScene(scene => setQueue(current => [...current, { ...scene, id: `${Date.now()}:${Math.random()}` }])), []);
   // 계정이 바뀌면 이전 사람에게 줄 장면은 버린다.
   useEffect(() => { setQueue([]); }, [uid]);
+
+  // 로그인 안 한 첫 사용자에게는 로그인·체험 버튼을 찾기 전에 슈엔이 먼저 말을 건다. 웹 MentorHost와 같다.
+  useEffect(() => {
+    if (!ready || user) return undefined;
+    let alive = true;
+    void shouldWelcome().then(value => { if (alive && value) setWelcome(true); });
+    return () => { alive = false; };
+  }, [ready, user]);
+
+  const closeWelcome = () => {
+    markWelcomed();
+    setWelcome(false);
+  };
+  const joinAsGuest = async () => {
+    joinedFromWelcome.current = true;
+    closeWelcome();
+    try {
+      // 체험 계정은 언제나 수습 첫 단계(주력 게임 고르기)부터라 바로 그 자리로 데려간다.
+      pendingGo.current = ojtPlace('FANDOM', null).to;
+      await startGuest();
+    } catch (error) {
+      joinedFromWelcome.current = false;
+      pendingGo.current = null;
+      Alert.alert('체험을 시작하지 못했어요', error?.message || '잠시 후 다시 시도해 주세요.');
+    }
+  };
 
   useEffect(() => {
     if (!uid || !career || career.exempt || career.legacy) return;
@@ -93,23 +184,44 @@ export function MentorHost({ blocked, onGo, onSignUp }) {
       const saved = await readMentor(uid);
       const events = career.events ?? [];
       const newest = events[0]?.at ?? null;
+      const stepId = currentOjtStep(career)?.id ?? null;
       if (!saved.intro && career.grade === 'TRAINEE') {
-        writeMentor(uid, { ...saved, intro: true, lastEventAt: newest });
+        writeMentor(uid, { ...saved, intro: true, lastEventAt: newest, step: stepId });
+        // 첫 인사에서 바로 체험을 시작했으면 같은 말을 또 하지 않고 OJT로 들어간다.
+        if (joinedFromWelcome.current) return;
         const speech = introSpeech(events.some(event => event.kind === 'MIGRATE'));
-        queueScene({ tone: 'info', title: speech.title, pages: speech.pages.map(text => fill(text, { nick: nickRef.current })), primary: { label: 'OJT 시작하기', to: '/career' } });
+        const place = ojtPlace(stepId ?? '', fandomRef.current);
+        queueScene({
+          tone: 'info', title: speech.title, pages: speech.pages.map(text => fill(text, { nick: nickRef.current })),
+          primary: stepId ? { label: `${place.place}부터 하기`, to: place.to } : { label: 'OJT 시작하기', to: '/career' },
+        });
         return;
       }
       if (saved.lastEventAt === undefined) {
         // 이 기기에서 처음 보는 사람이면 지난 기록을 다시 틀지 않고 지금부터 센다.
-        writeMentor(uid, { ...saved, intro: true, lastEventAt: newest });
+        writeMentor(uid, { ...saved, intro: true, lastEventAt: newest, step: stepId });
         return;
       }
       const fresh = events.filter(event => !saved.lastEventAt || event.at > saved.lastEventAt);
-      if (!fresh.length) return;
-      writeMentor(uid, { ...saved, lastEventAt: newest });
-      const top = [...fresh].sort((left, right) => (PRIORITY[right.kind] ?? 0) - (PRIORITY[left.kind] ?? 0))[0];
-      const next = sceneForEvent(top, nickRef.current);
-      if (next) queueScene(next);
+      if (fresh.length) {
+        writeMentor(uid, { ...saved, lastEventAt: newest, step: stepId });
+        const top = [...fresh].sort((left, right) => (PRIORITY[right.kind] ?? 0) - (PRIORITY[left.kind] ?? 0))[0];
+        const next = sceneForEvent(top, nickRef.current);
+        if (next) queueScene(next);
+        return;
+      }
+      // OJT는 한 단계씩. 단계가 넘어가면 방금 끝낸 걸 짚고 다음 단계 화면으로 데려간다. 웹 MentorHost와 같다.
+      if ((saved.step ?? null) === stepId) return;
+      writeMentor(uid, { ...saved, step: stepId });
+      if (!saved.step || !stepId) return;
+      const steps = career.promotion ?? [];
+      const place = ojtPlace(stepId, fandomRef.current);
+      queueScene({
+        tone: 'info',
+        title: `OJT ${steps.filter(step => step.done).length}/${steps.length} · 다음은 ${place.place}`,
+        pages: [fill(OJT_DONE[saved.step] ?? OJT_HINT[stepId] ?? '', { nick: nickRef.current })],
+        primary: { label: `${place.place}로 가기`, to: place.to },
+      });
     }).catch(() => {});
   }, [uid, career]);
 
@@ -119,6 +231,14 @@ export function MentorHost({ blocked, onGo, onSignUp }) {
     if (to) onGo(to);
   };
   if (blocked) return null;
+  if (welcome && !user) {
+    const greeting = { tone: 'info', title: WELCOME_SPEECH.title, pages: WELCOME_SPEECH.pages, primary: { label: '체험으로 바로 시작', to: 'guest' } };
+    return (
+      <MentorDialog key="welcome" scene={greeting} dismissLabel="로그인할게요"
+        onDismiss={() => { closeWelcome(); onLogin?.(); }}
+        onClose={to => (to ? void joinAsGuest() : closeWelcome())} />
+    );
+  }
   if (scene) return <MentorDialog key={scene.id} scene={scene} onClose={close} />;
   // 체험은 수습까지. 사원 발령을 받으면 가입할 때까지 이 창이 화면을 막는다(서버도 주문을 막는다).
   // 발령장 같은 다른 장면이 먼저 끝나야 띄우고, 가입 시트가 열려 있는 동안(blocked)에는 비켜 준다. 웹 MentorHost와 같다.
@@ -141,7 +261,7 @@ export function MentorHost({ blocked, onGo, onSignUp }) {
  * 한 장씩 말하는 대화창. 웹 MentorDialog의 휴대폰 모양처럼 위에 슈엔 상반신, 아래 말상자에 대사가 한 글자씩 찍힌다.
  * 글자가 다 나오기 전에 "다음"을 누르거나 대사를 누르면 남은 글자를 먼저 채운다.
  */
-function MentorDialog({ scene, onClose, locked = false, dismissLabel: dismissOverride }) {
+function MentorDialog({ scene, onClose, onDismiss, locked = false, dismissLabel: dismissOverride }) {
   const theme = useTheme();
   const [page, setPage] = useState(0);
   const { tone, title, pages, certificate, primary } = scene;
@@ -163,7 +283,7 @@ function MentorDialog({ scene, onClose, locked = false, dismissLabel: dismissOve
         >
           <ScrollView contentContainerStyle={styles.cardBody} bounces={false}>
             {certificate ? (
-              <View style={[styles.certificate, { borderColor: theme.ink }]} accessible accessibilityLabel={`발령장. 성명 ${certificate.nickname}, 직위 ${certificate.gradeLabel}, 운용한도 ${won(certificate.allocation)}. ${certificate.date}, 슈엔증권 대표이사 슈엔`}>
+              <View style={[styles.certificate, { backgroundColor: theme.raised }]} accessible accessibilityLabel={`발령장. 성명 ${certificate.nickname}, 직위 ${certificate.gradeLabel}, 운용한도 ${won(certificate.allocation)}. ${certificate.date}, 슈엔증권 대표이사 슈엔`}>
                 <Txt variant="title" style={styles.certificateHead}>발 령</Txt>
                 <CertificateLine label="성명" value={certificate.nickname} />
                 <CertificateLine label="직위" value={certificate.gradeLabel} />
@@ -174,7 +294,7 @@ function MentorDialog({ scene, onClose, locked = false, dismissLabel: dismissOve
             ) : null}
             <View>
               <View style={styles.bust}>
-                <ShuenPortrait width={132} height={128} scale={1.8} />
+                <ShuenPortrait width={132} height={128} scale={1.8} talking={!typing.done} />
               </View>
               <View style={[styles.box, { backgroundColor: boxColor }]}>
                 <View style={[styles.boxTail, { backgroundColor: boxColor }]} />
@@ -192,7 +312,7 @@ function MentorDialog({ scene, onClose, locked = false, dismissLabel: dismissOve
                   {page > 0 ? <DialogButton label="이전" onPress={() => setPage(page - 1)} /> : null}
                   {!last || !typing.done ? <DialogButton strong label="다음" onPress={next} /> : (
                     <>
-                      {primary ? <DialogButton label={dismissLabel} onPress={() => onClose()} /> : null}
+                      {primary ? <DialogButton label={dismissLabel} onPress={() => (onDismiss ? onDismiss() : onClose())} /> : null}
                       <DialogButton strong label={primary?.label ?? dismissLabel} onPress={() => onClose(primary?.to)} />
                     </>
                   )}
@@ -229,28 +349,30 @@ function DialogButton({ label, onPress, strong }) {
 }
 
 /**
- * OJT 동안 홈에 붙는 작은 대화창. 웹 .mentor-ojt를 홈 카드 자리에 맞춘 모양으로, 왼쪽에 슈엔 상반신, 오른쪽 말상자에 다음 할 일.
- * 누르면 내 커리어로 간다.
+ * OJT 동안 홈에 붙는 작은 대화창. 웹 .mentor-ojt를 홈 카드 자리에 맞춘 모양으로, 왼쪽에 슈엔 상반신, 오른쪽 말상자에 지금 단계에서 할 일.
+ * 누르면(이어서) 내 커리어가 아니라 그 단계를 하는 화면으로 간다. 숨기면 그 단계 동안만 숨는다.
  */
-export function OjtCard({ onOpenCareer }) {
+export function OjtCard({ onGo }) {
   const theme = useTheme();
   const career = useCareer();
-  const [hidden, setHidden] = useState(false);
+  const engagement = useEngagement();
+  const [hiddenStep, setHiddenStep] = useState(null);
   const steps = career?.promotion ?? [];
-  const next = steps.find(step => !step.done);
+  const next = currentOjtStep(career);
   const line = next ? OJT_HINT[next.id] ?? next.label : '';
   const typing = useTypewriter(line);
-  if (hidden || !career || career.legacy || career.exempt || career.grade !== 'TRAINEE' || !next) return null;
+  if (!next || hiddenStep === next.id) return null;
+  const place = ojtPlace(next.id, engagement?.fandomCode ?? null);
   const done = steps.filter(step => step.done).length;
   return (
     <View style={[styles.ojt, { backgroundColor: theme.card }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`OJT ${done}/${steps.length}, 슈엔 사장: ${line}. 내 커리어에서 이어서 하기`}
-        onPress={onOpenCareer}
+        accessibilityLabel={`OJT ${done}/${steps.length}, 슈엔 사장: ${line}. ${place.place}에서 이어서 하기`}
+        onPress={() => onGo(place.to)}
         style={({ pressed }) => [styles.ojtBody, pressed && { backgroundColor: theme.pressed }]}
       >
-        <ShuenPortrait width={88} height={116} scale={1.7} top={6} />
+        <ShuenPortrait width={88} height={116} scale={1.7} top={6} talking={!typing.done} />
         <View style={[styles.ojtBox, { backgroundColor: theme.raised }]}>
           <View style={[styles.ojtTail, { backgroundColor: theme.raised }]} />
           <Nameplate small tag={`OJT ${done}/${steps.length}`} />
@@ -261,7 +383,7 @@ export function OjtCard({ onOpenCareer }) {
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="OJT 안내 숨기기" onPress={() => setHidden(true)} style={styles.ojtClose} hitSlop={4}>
+      <Pressable accessibilityRole="button" accessibilityLabel="OJT 안내 숨기기" onPress={() => setHiddenStep(next.id)} style={styles.ojtClose} hitSlop={4}>
         <Ionicons name="close" size={18} color={theme.inkSoft} />
       </Pressable>
     </View>
@@ -297,7 +419,8 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE.lg },
   card: { width: '100%', maxWidth: 460, maxHeight: '90%', borderRadius: RADIUS, overflow: 'hidden' },
   cardBody: { padding: SPACE.xl, gap: SPACE.lg },
-  certificate: { borderWidth: 3, borderStyle: 'solid', borderRadius: RADIUS_XS, padding: SPACE.lg, alignItems: 'center', gap: 4 },
+  // 웹 발령장처럼 테두리 없이 면 하나로만 구분한다(이중 테두리 금지).
+  certificate: { borderRadius: RADIUS, padding: SPACE.lg, alignItems: 'center', gap: 4 },
   certificateHead: { letterSpacing: 8, marginBottom: SPACE.sm },
   certificateLine: { flexDirection: 'row', gap: SPACE.md, width: '100%', maxWidth: 260 },
   certificateLabel: { width: 64 },

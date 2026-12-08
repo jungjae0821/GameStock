@@ -12,7 +12,11 @@ import { authInjection, isTrustedAppUrl, navigationTarget } from './web-origin';
 const PRICE_ALERT_PERMISSION_KEY = 'syuen-price-alert-permission-asked';
 const SIGN_OUT_FLAG = 'syuen-native-signout';
 
-const withShell = path => `${path}${path.includes('?') ? '&' : '?'}app-shell=1`;
+// 해시(#자리)는 맨 뒤에 남긴다. 웹 내 커리어 화면이 그 자리로 스크롤한다.
+const withShell = path => {
+  const [base, hash] = String(path).split('#');
+  return `${base}${base.includes('?') ? '&' : '?'}app-shell=1${hash ? `#${hash}` : ''}`;
+};
 
 // 웹 문서가 그려지기 전에 실행한다. 웹이 처음부터 앱과 같은 밝기로 그려지게 테마 저장값을 덮는다.
 const beforeLoad = scheme => `(function () {
@@ -59,7 +63,7 @@ export const WebPane = forwardRef(function WebPane({ visible, initialPath, schem
   const sendToken = token => webViewRef.current?.injectJavaScript(authInjection({ type: 'FIREBASE_CUSTOM_TOKEN', customToken: token }, WEB_APP_URL));
   const navigateNow = path => {
     const target = JSON.stringify(withShell(path));
-    inject(`if (location.pathname + location.search !== ${target}) { history.pushState(null, '', ${target}); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0, 0); }`);
+    inject(`if (location.pathname + location.search + location.hash !== ${target}) { history.pushState(null, '', ${target}); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo(0, 0); }`);
   };
 
   // 앱에서 밝기를 바꾸면 열려 있는 웹 화면도 다시 불러오지 않고 바로 바꾼다(웹 uiMode.ts가 이 이벤트를 받는다).
