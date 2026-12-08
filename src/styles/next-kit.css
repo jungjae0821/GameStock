@@ -128,8 +128,6 @@
 }
 .nx-input:focus,
 .nx-select:focus { border-color: var(--ink-muted); outline: 0; }
-/* 드롭다운은 바깥 초점 링만 남기고, 그 안쪽 테두리는 평소 색으로 둬서 두 겹으로 보이지 않게 한다. */
-html[data-nx] .nx-select:focus-visible { border-color: var(--nx-line); }
 .nx-input::placeholder { color: var(--ink-faint); }
 
 /* 숫자 입력: [−] 값 단위 [+] 한 줄. */
@@ -173,9 +171,11 @@ html[data-nx] .nx-select:focus-visible { border-color: var(--nx-line); }
   color: var(--ink-muted);
   cursor: pointer;
 }
-.nx-stepper button:first-child { border-right: 1px solid var(--nx-line); border-radius: 8px 0 0 8px; }
-.nx-stepper button:last-child { border-left: 1px solid var(--nx-line); border-radius: 0 8px 8px 0; }
-.nx-stepper button:hover:not(:disabled) { background: var(--nx-line); color: var(--ink); }
+/* 상자 안을 세로줄로 나누지 않는다. 버튼 구역은 눌렀을 때 면으로만 드러난다. */
+.nx-stepper button:first-child { border-radius: 7px 0 0 7px; }
+.nx-stepper button:last-child { border-radius: 0 7px 7px 0; }
+.nx-stepper button:hover:not(:disabled),
+.nx-stepper button:focus-visible { background: var(--nx-line); color: var(--ink); }
 .nx-stepper button:disabled { color: var(--ink-faint); cursor: not-allowed; }
 .nx-stepper svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 

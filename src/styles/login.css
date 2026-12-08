@@ -125,10 +125,10 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
-  /* 경계선이 이미 진하므로 색만 바꾸면 초점이 묻힌다. 바깥에 2px 윤곽을 따로 그린다. */
+  /* 경계선이 이미 진하므로 색만 바꾸면 초점이 묻힌다. 2px 윤곽을 경계선 위에 겹쳐 한 줄로 굵게 보인다. */
   .login-field input:focus-visible {
     outline: 2px solid var(--login-accent);
-    outline-offset: 1px;
+    outline-offset: -1px;
     border-color: var(--login-accent);
   }
 
