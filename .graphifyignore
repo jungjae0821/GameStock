@@ -1,0 +1,31 @@
+# Graphify 그래프에서 제외할 경로 (.gitignore 항목은 기본으로 제외됨)
+
+# 비밀값
+backend/secrets/
+.env
+.env.*
+
+# 빌드 결과물과 의존성
+node_modules/
+dist/
+backend/target/
+mobile/android/
+*.tsbuildinfo
+
+# 임시 파일과 산출물
+tmp/
+output/
+test-results/
+playwright-report/
+
+# 문서 중 그래프에 넣을 가치가 낮은 감사 기록
+docs/audits/
+.impeccable/
+.commandcode/
+
+# 이미지와 폰트
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.woff2
