@@ -25,3 +25,6 @@ logs/
 # Playwright E2E 결과물
 /test-results/
 /playwright-report/
+
+# Graphify 출력물
+graphify-out/
