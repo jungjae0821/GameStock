@@ -438,9 +438,6 @@ html[data-nx][data-nx-theme="light"] .nx-heat-tile.is-l0 { background: var(--nx-
 .nx-legal-table thead th { background: var(--nx-tint); color: var(--ink-muted); font-size: 13px; font-weight: 500; }
 .nx-legal-table tbody th { font-weight: 500; white-space: nowrap; }
 .nx-legal-table tr:last-child > * { border-bottom: 0; }
-.nx-legal-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
-.nx-legal-facts dt { color: var(--ink-muted); }
-.nx-legal-facts dd { margin: 0; }
 
 .nx-legal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--nx-line); color: var(--ink-muted); font-size: 13px; line-height: 1.6; }
 .nx-legal-footer p { margin: 0; max-width: 60ch; }
