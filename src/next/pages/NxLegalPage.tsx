@@ -1,6 +1,6 @@
 import { Link } from "../../components/Link";
 import { PRIVACY_PATH, TERMS_PATH } from "../../router";
-import { CONTACT, EFFECTIVE_DATE, OPERATOR } from "../LegalFooter";
+import { EFFECTIVE_DATE } from "../LegalFooter";
 
 /*
  * 이용약관과 개인정보처리방침. 원본 설명과 근거 위치(코드의 테이블·클래스)는 docs/legal/*.md에 있고,
@@ -100,13 +100,6 @@ function Terms() {
         <p>개인정보 처리는 별도의 <Link to={PRIVACY_PATH}>개인정보처리방침</Link>을 따릅니다.</p>
       </section>
       <section>
-        <h2>제11조 (문의)</h2>
-        <dl className="nx-legal-facts">
-          <dt>운영자</dt><dd>{OPERATOR}</dd>
-          <dt>연락처</dt><dd><a href={`mailto:${CONTACT}`}>{CONTACT}</a></dd>
-        </dl>
-      </section>
-      <section>
         <h2>부칙</h2>
         <p>이 약관은 {EFFECTIVE_DATE}부터 적용합니다.</p>
       </section>
@@ -172,7 +165,6 @@ function Privacy() {
           <li>닉네임·프로필 사진: 설정 화면에서 직접 고칠 수 있습니다.</li>
           <li>모의 자산 초기화: 설정 화면의 계좌 초기화로 할 수 있습니다.</li>
           <li>회원 탈퇴·개인정보 삭제: 설정 화면의 “회원 탈퇴”로 직접 할 수 있습니다. 서비스 DB의 회원 정보·이용 기록·작성물·프로필 사진과 로그인 계정이 함께 삭제됩니다. 정산 대기 중인 모의 체결이 있으면 정산이 끝난 뒤(다음 날) 탈퇴할 수 있습니다.</li>
-          <li>그 밖의 요청은 아래 개인정보 보호책임자에게 이메일로 보내 주세요.</li>
         </ul>
       </section>
       <section>
@@ -199,14 +191,7 @@ function Privacy() {
         <p>서비스는 만 14세 미만 아동의 가입을 받지 않습니다. 만 14세 미만 아동의 개인정보가 수집된 사실을 알게 되면 지체 없이 삭제합니다.</p>
       </section>
       <section>
-        <h2>10. 개인정보 보호책임자</h2>
-        <dl className="nx-legal-facts">
-          <dt>성명</dt><dd>{OPERATOR}</dd>
-          <dt>이메일</dt><dd><a href={`mailto:${CONTACT}`}>{CONTACT}</a></dd>
-        </dl>
-      </section>
-      <section>
-        <h2>11. 처리방침의 변경</h2>
+        <h2>10. 처리방침의 변경</h2>
         <p>이 처리방침은 {EFFECTIVE_DATE}부터 적용합니다. 내용이 바뀌면 서비스 공지로 알립니다.</p>
       </section>
     </>

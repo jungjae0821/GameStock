@@ -26,13 +26,11 @@ const ADMIN = { label: '관리자', detail: '회원 조치, 주문 조회, 공�
 const PLAY = [
   { label: '탭 베팅', detail: '5초 뒤 가격 칸 맞히기', icon: 'grid-outline', path: '/tap' },
 ];
-// 약관은 웹 바닥글(LegalFooter)과 같은 문서다. 문의는 메일 앱으로 연다.
+// 약관은 웹 바닥글(LegalFooter)과 같은 문서다.
 const LEGAL = [
   { label: '이용약관', detail: '서비스 이용 조건과 모의 투자 안내', icon: 'document-text-outline', path: '/terms' },
   { label: '개인정보처리방침', detail: '수집하는 정보와 보관 기간, 삭제 방법', icon: 'lock-closed-outline', path: '/privacy' },
 ];
-const CONTACT = { label: '문의하기', detail: '운영자에게 메일 보내기', icon: 'mail-outline' };
-const CONTACT_EMAIL = 'wizjungjae2@gmail.com';
 
 const API_DOCS = { label: 'OpenAPI 문서', detail: '시세·주문 API 사용법과 API 키 발급. 브라우저에서 열려요', icon: 'code-slash-outline' };
 
@@ -104,7 +102,6 @@ export function MenuScreen({ onOpen, onOpenPublic, onLogin }) {
         </View>
         <View style={[styles.card, { backgroundColor: theme.card }]}>
           {LEGAL.map((item, index) => <Row key={item.path} item={item} onOpen={onOpenPublic} divided={index > 0} />)}
-          <Row item={CONTACT} onOpen={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})} divided trailing="open-outline" />
         </View>
         {/* 로그인 없이도 바꿀 수 있다. 앱 안의 웹 화면도 같은 밝기를 따른다. */}
         <View style={[styles.card, styles.scheme, { backgroundColor: theme.card }]}>
