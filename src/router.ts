@@ -50,7 +50,7 @@ export function isReturnablePath(pathname: string): boolean {
   return route.name !== "notFound" && route.name !== "login";
 }
 
-function parse(pathname: string): Route {
+export function parse(pathname: string): Route {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] === "login") {
     const method = parts[1];
